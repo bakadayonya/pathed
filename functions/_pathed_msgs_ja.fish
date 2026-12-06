@@ -101,5 +101,22 @@ function _pathed_msgs_ja
         'err.lang_unavailable=pathed: %s の言語パックがありません。フォールバックします' \
         'err.lang_pack=pathed: 言語パックの読み込みに失敗：%s' \
         'err.no_lang=pathed: その言語パックはありません：%s' \
+        'render.summary=  ── 編集可能 %d · 継承 %d · 重複 %d · 欠落 %d ──' \
+        'conf.refresh=更新方式：%s' \
+        'err.refresh=pathed: 不明な更新方式 %s。append に戻します' \
+        'help.L=  L            表示言語を切り替え（設定ファイルへの保存も可）' \
+        'help.V=  V            更新方式を切り替え：追記 / 画面クリア' \
+        'lang.list_head=利用できる言語：' \
+        'lang.pick=番号かコードを入力（Enter でキャンセル）: ' \
+        'lang.applied=言語を切り替えました：%s' \
+        'lang.persist_prompt=設定ファイルに保存しますか？[y/N]: ' \
+        'lang.persisted=保存しました：%s' \
+        'lang.persist_failed=pathed: 設定ファイルの書き込みに失敗：%s' \
+        'lang.unknown=pathed: その言語パックはありません：%s' \
+        'lang.none=pathed: 利用できる言語パックがありません' \
+        'lang.cancel=キャンセルしました' \
+        'refresh.applied=更新方式：%s' \
+        'refresh.append=追記' \
+        'refresh.clear=画面クリア' \
         'conf.nocolor=（無効：出力が端末でない、または NO_COLOR / TERM=dumb）'
 end

@@ -101,5 +101,22 @@ function _pathed_msgs_zh
         'err.lang_unavailable=pathed: 没有可用的语言包 %s，已回退' \
         'err.lang_pack=pathed: 语言包加载失败：%s' \
         'err.no_lang=pathed: 没有这个语言包：%s' \
+        'render.summary=  ── 可编辑 %d · 继承 %d · 重复 %d · 缺失 %d ──' \
+        'conf.refresh=刷新方式：%s' \
+        'err.refresh=pathed: 未知刷新方式 %s，回退到 append' \
+        'help.L=  L            切换界面语言（可写入配置文件）' \
+        'help.V=  V            切换刷新方式：追加 / 清屏' \
+        'lang.list_head=可用语言：' \
+        'lang.pick=选择语言编号或代码（回车取消）: ' \
+        'lang.applied=语言已切换：%s' \
+        'lang.persist_prompt=写进配置文件持久化？[y/N]: ' \
+        'lang.persisted=已写入 %s' \
+        'lang.persist_failed=pathed: 写入配置文件失败：%s' \
+        'lang.unknown=pathed: 没有这个语言包：%s' \
+        'lang.none=pathed: 没有可用语言包' \
+        'lang.cancel=已取消' \
+        'refresh.applied=刷新方式：%s' \
+        'refresh.append=追加输出' \
+        'refresh.clear=清屏刷新' \
         'conf.nocolor=（未启用：输出不是终端，或 NO_COLOR / TERM=dumb）'
 end

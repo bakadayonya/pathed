@@ -25,6 +25,10 @@ set -g pathed_lang_map 'zh*=zh' 'ja*=ja' 'eo*=eo'
 # 用 `pathed --dump-lang en` 生成底稿。
 # set -g -x PATHED_LANG_DIR ~/dotfiles/pathed-lang
 
+# ── 刷新方式：append（默认，追加输出）/ clear（清屏重画）────────────
+set -g pathed_refresh append
+# set -g pathed_refresh clear
+
 # ── 提示符模板 ────────────────────────────────────────────────────────
 # 占位符：{dirty} 未保存时是 *；{managed} 可编辑条数；{total} 总条数；{cwd} 当前目录
 set -g pathed_prompt '{dirty}pathed> '

@@ -101,5 +101,22 @@ function _pathed_msgs_en
         'err.lang_unavailable=pathed: no language pack for %s, falling back' \
         'err.lang_pack=pathed: failed to load language pack: %s' \
         'err.no_lang=pathed: no such language pack: %s' \
+        'render.summary=  ── %d editable · %d inherited · %d duplicate · %d missing ──' \
+        'conf.refresh=refresh: %s' \
+        'err.refresh=pathed: unknown refresh mode %s, falling back to append' \
+        'help.L=  L             switch UI language (can persist to the config file)' \
+        'help.V=  V             toggle refresh mode: append / clear' \
+        'lang.list_head=available languages:' \
+        'lang.pick=pick a number or code (Enter cancels): ' \
+        'lang.applied=language switched to %s' \
+        'lang.persist_prompt=write it to the config file? [y/N]: ' \
+        'lang.persisted=wrote %s' \
+        'lang.persist_failed=pathed: failed to write the config file: %s' \
+        'lang.unknown=pathed: no such language pack: %s' \
+        'lang.none=pathed: no language packs available' \
+        'lang.cancel=cancelled' \
+        'refresh.applied=refresh mode: %s' \
+        'refresh.append=append output' \
+        'refresh.clear=clear screen' \
         'conf.nocolor=(disabled: stdout is not a terminal, or NO_COLOR / TERM=dumb)'
 end

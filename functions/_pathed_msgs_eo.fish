@@ -101,5 +101,22 @@ function _pathed_msgs_eo
         'err.lang_unavailable=pathed: neniu lingvopakaĵo por %s, revenas' \
         'err.lang_pack=pathed: malsukcesis ŝargi lingvopakaĵon: %s' \
         'err.no_lang=pathed: ne ekzistas tia lingvopakaĵo: %s' \
+        'render.summary=  ── %d redakteblaj · %d hereditaj · %d duplikatoj · %d mankantaj ──' \
+        'conf.refresh=refreŝigo: %s' \
+        'err.refresh=pathed: nekonata refreŝiga reĝimo %s, revenas al append' \
+        'help.L=  L             ŝanĝi lingvon (eble konservi en agordo)' \
+        'help.V=  V             ŝalti refreŝigan reĝimon: aldoni / viŝi ekranon' \
+        'lang.list_head=haveblaj lingvoj:' \
+        'lang.pick=elektu numeron aŭ kodon (Enter nuligas): ' \
+        'lang.applied=lingvo ŝanĝita al %s' \
+        'lang.persist_prompt=ĉu skribi en la agordan dosieron? [y/N]: ' \
+        'lang.persisted=skribis %s' \
+        'lang.persist_failed=pathed: malsukcesis skribi la agordan dosieron: %s' \
+        'lang.unknown=pathed: ne ekzistas tia lingvopakaĵo: %s' \
+        'lang.none=pathed: neniuj lingvopakaĵoj haveblaj' \
+        'lang.cancel=nuligita' \
+        'refresh.applied=refreŝiga reĝimo: %s' \
+        'refresh.append=aldoni eligon' \
+        'refresh.clear=viŝi ekranon' \
         'conf.nocolor=(malŝaltita: eligo ne estas terminalo, aŭ NO_COLOR / TERM=dumb)'
 end

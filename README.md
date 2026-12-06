@@ -1,6 +1,6 @@
 # pathed — 交互式 PATH 编辑器
 
-> fish ≥ 3.4 · fisher 4.x · 60 条测试 · MIT
+> fish ≥ 3.4 · fisher 4.x · 66 条测试 · MIT
 
 一个 fisher 插件：像编辑列表一样编辑 `PATH`——删除、原地修改、追加、按索引插入、半自动去重，
 按 `s` 写进 fish 的持久层，重启依然生效。
@@ -37,7 +37,7 @@ fisher install bakadayonya/pathed
 要锁定版本就带上 tag：
 
 ```console
-fisher install bakadayonya/pathed@v0.5.1
+fisher install bakadayonya/pathed@v0.6.0
 ```
 
 卸载：
@@ -61,6 +61,8 @@ fisher remove bakadayonya/pathed
 | `m` | 半自动去重：列出重复组，逐组选择保留哪条 |
 | `s` | 保存到 `fish_user_paths` 并立即生效 |
 | `u` | 撤销上一次修改（最多 20 步） |
+| `L` | 切换界面语言（列出可用语言，可选写入配置文件） |
+| `V` | 切换刷新方式：追加输出 / 清屏重画（仅当前会话） |
 | `R` | 重新加载配置文件（语言/主题/提示符即时生效） |
 | `r` | 丢弃缓冲、重新载入 |
 | `q` | 退出（有未保存改动会问 `s` 保存 / `d` 丢弃 / `c` 取消） |
@@ -118,6 +120,7 @@ set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
 | `pathed_theme` | 配色主题：`auto`/`dark`（默认）、`light`、`none`/`mono`（无色） |
 | `pathed_prompt` | 提示符模板，支持占位符 |
 | `pathed_color_<角色>` | 覆盖某个角色的颜色，值就是 `set_color` 的参数串 |
+| `pathed_refresh` | 刷新方式：`append`（默认，追加）/ `clear`（清屏重画） |
 
 角色有：`index`（序号）、`dim`（标题/分隔线）、`warn`（不存在）、`dup`（重复）、
 `ok`（成功提示）、`prompt`（提示符）、`err`（错误）。
@@ -132,7 +135,8 @@ set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
 | `{cwd}` | 当前目录（`prompt_pwd`） |
 
 优先级：**默认值 < 配置文件 < 环境变量**，环境变量有
-`PATHED_CONFIG`（换配置文件路径）、`PATHED_LANG`、`PATHED_THEME`、`PATHED_PROMPT`。
+`PATHED_CONFIG`（换配置文件路径）、`PATHED_LANG`、`PATHED_THEME`、`PATHED_PROMPT`、`PATHED_REFRESH`。
+`V` 只在当前会话里切换刷新方式，要持久化就写 `set -g pathed_refresh clear`。
 另外输出不是终端、设了 `NO_COLOR`、或 `TERM=dumb` 时自动关色（只影响显示，不影响配置）。
 如果终端里也没颜色，先查一下这两个变量，必要时在配置里加 `set -e NO_COLOR`。
 
@@ -220,11 +224,17 @@ set -g pathed_lang_map 'zh*=zh' 'ja*=ja' 'eo*=eo'   # 默认值
 ```
 pathed/
 ├── functions/
-│   ├── pathed.fish              # 命令本体 + 全部辅助函数
+│   ├── pathed.fish              # 入口：参数解析、模块加载
+│   ├── _pathed_config.fish      # 配置、颜色、提示符
+│   ├── _pathed_i18n.fish        # 语言包、locale 映射、语言持久化
+│   ├── _pathed_model.fish       # 两层模型、索引解析、undo
+│   ├── _pathed_render.fish      # 渲染（对齐、汇总、刷新模式）
+│   ├── _pathed_commands.fish    # d/D/e/a/i/m/s/u/r/R/L/V 各条命令
+│   ├── _pathed_repl.fish        # 交互循环与命令分发
 │   └── _pathed_msgs_{zh,en,ja,eo}.fish   # 内置语言包（按需加载）
 ├── completions/pathed.fish      # --help / --list / --dump-lang 补全
 ├── conf.d/pathed.fish           # install/update/uninstall 事件钩子
-├── tests/pathed.test.fish       # 60 条回归测试
+├── tests/pathed.test.fish       # 66 条回归测试
 ├── examples/config.fish         # 配置示例（不会被安装到 fish 配置里）
 ├── LICENSE
 └── README.md
@@ -244,7 +254,7 @@ pathed 测试
   ok   可编辑层排在 PATH 最前
   ok   删除后 fish_user_paths 为空
   ...
-60 通过，0 失败
+66 通过，0 失败
 ```
 
 覆盖：来源划分、删除+持久化、插入+原地修改、重复添加的移动/跳过、继承层拒绝与 `D`、
@@ -252,7 +262,8 @@ pathed 测试
 `PATHED_LANG` 覆盖、提示符占位符展开、主题与单角色颜色覆盖、未知语言/主题回退、
 重复索引只删一次、保存前去重与遮蔽整理、编辑撞继承层、`~` 展开、EOF 丢弃提示、
 坏配置回退、`R` 重载配置、`--version`、locale 自动检测与优先级、自定义语言包与覆盖、
-`pathed_lang_map` 映射、`--dump-lang`、内置 ja/eo 语言包。
+`pathed_lang_map` 映射、`--dump-lang`、内置 ja/eo 语言包、渲染汇总行、`L` 切语言与
+写回配置文件、`V` 刷新模式。
 
 ## 本地开发
 

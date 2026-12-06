@@ -273,7 +273,7 @@ check_contains 'R 重新加载配置有反馈' 配置已重新载入 $out
 
 # 26. --version（直接调用，不走会话脚本）
 set out (env XDG_CONFIG_HOME=$root/t26/xdg $fishbin -c "source $pf; pathed --version" 2>&1)
-check_contains 'pathed --version 输出版本号' 'pathed 0.5.1' $out
+check_contains 'pathed --version 输出版本号' 'pathed 0.6.0' $out
 
 # 27. auto：按 locale 选语言
 fixture t27 a
@@ -396,6 +396,47 @@ check_contains 'dump ja 输出日文词条' 'render.header=PATH %d 件' $out
 fixture t41 a
 set out (session t41 $root/t41/path/a "a $root/t41/path/a" x s u l q)
 check_contains 保存前的整理可撤销 '(重复 #' $out
+
+# 41. 渲染底部汇总行
+fixture t42 a
+set -g TEST_MODE list
+set out (session t42 '')
+set -e TEST_MODE
+check_contains 底部有汇总行 '可编辑 0 · 继承 1' $out
+
+# 42. V 切换刷新方式
+fixture t43 a
+set out (session t43 '' 'V' q)
+check_contains 'V 切换到清屏刷新' '刷新方式：清屏刷新' $out
+
+# 43. L 交互式切换语言
+fixture t44 a
+set -g TEST_LOCALE en_US.UTF-8
+set out (session t44 '' L zh n q)
+set -e TEST_LOCALE
+check_contains 'L 切换后立刻用中文' '条 =' $out
+
+# 44. L 选择写入配置文件，并跨会话生效
+fixture t45 a
+mkdir -p $root/t45/xdg/pathed
+set -g TEST_LOCALE en_US.UTF-8
+session t45 '' L ja y q >/dev/null
+set -e TEST_LOCALE
+set -l cfg (string collect < $root/t45/xdg/pathed/config.fish)
+check_contains 语言写进了配置文件的受管块 'set -g pathed_lang ja' $cfg
+set -g TEST_LOCALE en_US.UTF-8
+set -g TEST_MODE list
+set out (session t45 '')
+set -e TEST_MODE
+set -e TEST_LOCALE
+check_contains 新会话按配置用日语 '件 =' $out
+
+# 45. --config 显示刷新方式
+fixture t46 a
+set -g TEST_MODE config
+set out (session t46 '')
+set -e TEST_MODE
+check_contains '--config 显示刷新方式' '刷新方式：append' $out
 
 echo
 printf '%d 通过，%d 失败\n' $pass $fail
