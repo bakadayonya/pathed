@@ -43,6 +43,12 @@ function session_raw --argument-names tag path fup
         HOME="$home" LANG="$loc" LC_ALL= LC_MESSAGES= PATHED_LANG="$PATHED_LANG" PLUGIN_FILE=$pf $fishbin $runner 2>&1
 end
 
+function write_lang --argument-names tag code
+    set -l dir $root/$tag/xdg/pathed/lang
+    mkdir -p $dir
+    printf '%s\n' $argv[3..-1] >$dir/$code.fish
+end
+
 function write_config --argument-names tag
     set -l dir $root/$tag/xdg/pathed
     mkdir -p $dir
@@ -267,7 +273,7 @@ check_contains 'R 重新加载配置有反馈' 配置已重新载入 $out
 
 # 26. --version（直接调用，不走会话脚本）
 set out (env XDG_CONFIG_HOME=$root/t26/xdg $fishbin -c "source $pf; pathed --version" 2>&1)
-check_contains 'pathed --version 输出版本号' 'pathed 0.3.0' $out
+check_contains 'pathed --version 输出版本号' 'pathed 0.4.0' $out
 
 # 27. auto：按 locale 选语言
 fixture t27 a
@@ -315,6 +321,45 @@ set out (session t31 '')
 set -e TEST_MODE
 set -e TEST_LOCALE
 check_contains '--config 显示 auto 依据' 'LANG=zh_CN.UTF-8' $out
+
+# 31. 用户新增语言包（部分词条 + 其余回退）
+fixture t32 a
+write_lang t32 xx 'set -g __pathed_msg_user_xx "render.header=XX %d/%d/%d"'
+write_config t32 'set -g pathed_lang xx'
+set -g TEST_MODE list
+set out (session t32 '')
+set -e TEST_MODE
+check_contains 自定义语言包生效 'XX 1/0/1' $out
+check_contains '未翻译的 key 按 en → zh 回退' 'only the editable layer' $out
+
+# 32. 用户语言包覆盖内置 zh 的单个 key
+fixture t33 a
+write_lang t33 zh 'set -g __pathed_msg_user_zh "render.header=覆盖 %d/%d/%d"'
+write_config t33 'set -g pathed_lang zh'
+set -g TEST_MODE list
+set out (session t33 '')
+set -e TEST_MODE
+check_contains 覆盖内置词条生效 '覆盖 1/0/1' $out
+check_contains '其余词条仍用内置 zh' '只有「可编辑层」' $out
+
+# 33. 自定义 locale 映射规则
+fixture t34 a
+write_config t34 'set -g pathed_lang_map "en_US*=zh"'
+set -g TEST_LOCALE en_US.UTF-8
+set -g TEST_MODE list
+set out (session t34 '')
+set -e TEST_MODE
+set -e TEST_LOCALE
+check_contains 自定义映射规则生效 '条 =' $out
+
+# 34. --dump-lang 导出可用语言包
+set out (env XDG_CONFIG_HOME=$root/t35/xdg $fishbin -c "source $pf; pathed --dump-lang en" 2>&1)
+check_contains 'dump 输出语言包变量名' 'set -g __pathed_msg_user_en' $out
+check_contains 'dump 输出包含词条' 'usage.head=Usage:' $out
+
+# 35. dump 不存在的语言
+set out (env XDG_CONFIG_HOME=$root/t36/xdg $fishbin -c "source $pf; pathed --dump-lang zz" 2>&1)
+check_contains 'dump 不存在的语言会报错' 没有这个语言包 $out
 
 echo
 printf '%d 通过，%d 失败\n' $pass $fail

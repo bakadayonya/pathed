@@ -1,7 +1,8 @@
-set -g __pathed_version '0.3.0'
+set -g __pathed_version '0.4.0'
+set -g __pathed_functions_dir (status dirname)
 
 function pathed --description '交互式编辑 PATH（持久化到 fish_user_paths）'
-    argparse h/help l/list c/config v/version -- $argv
+    argparse h/help l/list c/config v/version d/dump-lang= -- $argv
     or return 2
 
     if set -q _flag_version
@@ -13,6 +14,11 @@ function pathed --description '交互式编辑 PATH（持久化到 fish_user_pat
 
     if set -q _flag_help
         _pathed_usage
+        return 0
+    end
+
+    if set -q _flag_dump_lang
+        _pathed_dump_lang $_flag_dump_lang
         return 0
     end
 
@@ -67,13 +73,14 @@ function _pathed_lang_detect
         test -n "$v"; or continue
         set -g __pathed_lang_var $var
         set -g __pathed_lang_val $v
-        string match -q 'zh*' $v; and set -g __pathed_detected_lang zh
+        set -g __pathed_detected_lang (_pathed_lang_for_locale $v)
         return 0
     end
 end
 
 function _pathed_load_config
     set -q pathed_lang; or set -g pathed_lang auto
+    set -q pathed_lang_map; or set -g pathed_lang_map 'zh*=zh'
     set -q pathed_theme; or set -g pathed_theme auto
     set -q pathed_prompt; or set -g pathed_prompt '{dirty}pathed> '
 
@@ -81,15 +88,8 @@ function _pathed_load_config
     if test -f "$__pathed_config_file"
         # 先做语法检查：fish 里被 source 的文件有语法错误会连调用者一起中断，
         # 那样一个坏配置就能让 pathed 彻底起不来。
-        set -l fish_bin (status fish-path)
-        if test -z "$fish_bin"
-            set fish_bin fish
-        end
-        if $fish_bin --no-execute $__pathed_config_file 2>/dev/null
-            source $__pathed_config_file
-        else
-            printf '%s\n' (_pathed_t 'err.config' $__pathed_config_file) >&2
-        end
+        _pathed_source_checked $__pathed_config_file
+        or printf '%s\n' (_pathed_t 'err.config' $__pathed_config_file) >&2
     end
 
     set -q PATHED_LANG; and test -n "$PATHED_LANG"; and set -g pathed_lang $PATHED_LANG
@@ -104,13 +104,19 @@ function _pathed_load_config
         set -g pathed_lang auto
         _pathed_lang_detect
         set -g __pathed_lang $__pathed_detected_lang
-    else if contains -- $pathed_lang zh en
+    else if _pathed_lang_available $pathed_lang
         set -g __pathed_lang $pathed_lang
     else
         printf '%s\n' (_pathed_t 'err.lang' $pathed_lang) >&2
         set -g pathed_lang auto
         _pathed_lang_detect
         set -g __pathed_lang $__pathed_detected_lang
+    end
+
+    if not _pathed_lang_available $__pathed_lang
+        printf '%s\n' (_pathed_t 'err.lang_unavailable' $__pathed_lang) >&2
+        set -g __pathed_lang en
+        _pathed_lang_available en; or set -g __pathed_lang zh
     end
 
     if test -z "$pathed_theme"
@@ -232,213 +238,125 @@ end
 # 文案：zh / en。未知 key 原样返回，便于发现遗漏。
 # ══════════════════════════════════════════════════════════════════════
 
-set -g __pathed_msg_zh \
-    'usage.head=用法：' \
-    'usage.interactive=  pathed            交互式编辑 PATH' \
-    'usage.list=  pathed --list     只打印当前 PATH（带来源标记）' \
-    'usage.config=  pathed --config   显示生效中的配置' \
-    'usage.help=  pathed --help     显示本帮助' \
-    'usage.version=  pathed --version  显示版本' \
-    'usage.model_head=PATH 由两部分组成：' \
-    'usage.model_managed=  1. 可编辑层 = universal 变量 fish_user_paths，重启后依然生效' \
-    'usage.model_inherited=  2. 继承层   = 父进程环境带进来的条目，只读' \
-    'usage.model_foot=编辑只写入第 1 层；第 2 层只能用 D 在当前会话里临时移除。' \
-    'usage.config_hint=配置文件：%s' \
-    'banner=输入 ? 查看命令，q 退出（改动需 s 保存）' \
-    'render.header=PATH %d 条 = 可编辑 %d + 继承 %d' \
-    'render.note=  只有「可编辑层」能被持久化；继承层来自环境' \
-    'render.empty=（空）' \
-    'render.sep=  ── 以下继承自环境（只读，D 可临时移除）──' \
-    'render.missing=(不存在)' \
-    'render.dup=(重复 #%d)' \
-    'help.d=  d N [N...]   删除可编辑层条目（2 / 2 3 / 1-3 均可）' \
-    'help.D=  D N [N...]   仅在当前会话移除继承层条目（重启后恢复）' \
-    'help.e=  e N [路径]    原地修改第 N 条（省略路径则交互输入）' \
-    'help.a=  a 路径        追加到末尾' \
-    'help.i=  i N 路径      插入到第 N 位（N = 可编辑条数+1 即追加）' \
-    'help.m=  m            半自动去重：列出重复组，逐组选择保留哪条' \
-    'help.s=  s            保存到 fish_user_paths 并立即生效' \
-    'help.u=  u            撤销上一次修改（最多 20 步）' \
-    'help.r=  r            丢弃缓冲、重新载入' \
-    'help.R=  R            重新加载配置文件（语言/主题/提示符）' \
-    'help.q=  q            退出（有未保存改动会询问）' \
-    'err.unknown=pathed: 未知命令「%s」，输入 ? 查看帮助' \
-    'err.bad_index=pathed: 无效索引「%s」（示例：d 2 / d 1-3）' \
-    'err.need_index=pathed: 需要至少一个索引，例如 d 2' \
-    'err.range=pathed: 索引越界：%d（当前共 %d 条）' \
-    'err.inherited_del=pathed: #%s 继承自环境，无法持久化删除。' \
-    'err.inherited_del_hint=        临时移除请用 D；永久移除请改上游（父环境 / 其他 conf.d）。' \
-    'err.force_managed=pathed: #%d 属于可编辑层，请用 d 删除（才持久）。' \
-    'err.edit_inherited=pathed: #%d 继承自环境，无法持久化修改。' \
-    'err.edit_inherited_hint=        可以 i 在可编辑层插入一条新路径（优先生效），但旧的继承条目仍会在末尾。' \
-    'err.add_usage=pathed: 用法 a <路径>' \
-    'err.insert_usage=pathed: 用法 i <位置> <路径>' \
-    'err.insert_range=pathed: 位置需在 1..%d 之间' \
-    'err.edit_usage=pathed: 用法 e <索引> [新路径]' \
-    'err.edit_dup=pathed: 新路径已存在于 #%d，请先 m 去重或删掉重复项' \
-    'op.edit_dup_prompt=  [s] 跳过 / [x] 仍然写入: ' \
-    'err.config=pathed: 配置文件加载失败：%s' \
-    'err.lang=pathed: 未知语言 %s，改为自动检测' \
-    'err.theme=pathed: 未知主题 %s，回退到 auto' \
-    'op.deleted=  - #%d %s' \
-    'op.deleted_session=  - #%d %s（仅本次会话）' \
-    'op.added=  + #%d %s' \
-    'op.edited=  ~ #%d %s → %s' \
-    'op.exists=已存在：#%d %s' \
-    'op.move_prompt=  [m] 移动到这里 / [s] 跳过 / [x] 仍然添加: ' \
-    'op.skipped=  已跳过' \
-    'op.at=已在位置 #%d，无需移动' \
-    'edit.current=当前 #%d: %s' \
-    'edit.prompt=新路径（回车取消）: ' \
-    'edit.cancel=已取消' \
-    'edit.same=与原值相同，无需修改' \
-    'dedup.none=✓ 没有发现重复条目' \
-    'dedup.head=发现重复（按真实路径判定，/bin 与 /usr/bin 这类符号链接算同一个）：' \
-    'dedup.managed=可编辑' \
-    'dedup.inherited=继承' \
-    'dedup.row=  #%-2d [%s] %s' \
-    'dedup.prompt=  保留哪个 # 序号？（回车 = #%s，s = 跳过）: ' \
-    'dedup.skipped=  已跳过' \
-    'dedup.notgroup=  pathed: #%s 不在本组，已跳过' \
-    'dedup.inherited_note=（继承条目，仅本次会话移除）' \
-    'dedup.kept=  ✓ 保留 #%d' \
-    'dedup.nochange=未做任何修改' \
-    'save.done=✓ 已保存：fish_user_paths %d 条，当前 PATH %d 条' \
-    'save.deduped=⚠ 保存前自动去掉 %d 条重复（fish 写 fish_user_paths 时也会去重）' \
-    'save.shadowed=⚠ %d 条继承条目已被可编辑层同名条目覆盖，保存后不再单独出现' \
-    'conf.reloaded=✓ 配置已重新载入' \
-    'undo.none=pathed: 没有可撤销的修改' \
-    'undo.done=已撤销上一次修改' \
-    'reload.confirm=有未保存的修改，重新载入会丢弃它们，继续？[y/N]: ' \
-    'reload.cancel=已取消' \
-    'reload.done=已重新载入' \
-    'quit.prompt=有未保存的修改：[s] 保存并退出 / [d] 丢弃 / [c] 取消: ' \
-    'quit.continue=继续编辑' \
-    'quit.discard=已丢弃修改' \
-    'eof=pathed: 输入结束' \
-    'eof.dirty=pathed: 输入结束，未保存的修改已丢弃' \
-    'conf.title=配置文件：%s' \
-    'conf.none=（未找到，可创建 %s）' \
-    'conf.lang=语言：%s' \
-    'conf.lang_auto=（auto，依据 %s=%s）' \
-    'conf.lang_none=（auto，未检测到 LC_ALL/LC_MESSAGES/LANG，回退 en）' \
-    'conf.theme=主题：%s' \
-    'conf.prompt=提示符模板：%s' \
-    'conf.sample=示例（未保存状态）：%s' \
-    'conf.colors=颜色：' \
-    'conf.color_row=  %-8s %s' \
-    'conf.color_none=（无色）' \
-    'conf.nocolor=（未启用：输出不是终端，或 NO_COLOR / TERM=dumb）'
+# 文案在 functions/_pathed_msgs_<lang>.fish 里，按需 autoload；
+# 用户可以用 ~/.config/pathed/lang/<lang>.fish 覆盖或新增语言。
 
-set -g __pathed_msg_en \
-    'usage.head=Usage:' \
-    'usage.interactive=  pathed            interactively edit PATH' \
-    'usage.list=  pathed --list     print PATH with origin markers' \
-    'usage.config=  pathed --config   show the effective configuration' \
-    'usage.help=  pathed --help     show this help' \
-    'usage.version=  pathed --version  show the version' \
-    'usage.model_head=Two layers make up PATH:' \
-    'usage.model_managed=  1. editable = the universal variable fish_user_paths, survives restarts' \
-    'usage.model_inherited=  2. inherited = entries from the parent environment, read-only' \
-    'usage.model_foot=Edits go to layer 1 only; use D to drop layer-2 entries for this session.' \
-    'usage.config_hint=config file: %s' \
-    'banner=type ? for commands, q to quit (s saves)' \
-    'render.header=PATH: %d entries = %d editable + %d inherited' \
-    'render.note=  only the editable layer is persisted; inherited entries come from the environment' \
-    'render.empty=(empty)' \
-    'render.sep=  ── inherited (read-only; D drops for this session) ──' \
-    'render.missing=(missing)' \
-    'render.dup=(duplicate #%d)' \
-    'help.d=  d N [N...]   delete editable entries (2 / 2 3 / 1-3)' \
-    'help.D=  D N [N...]   drop inherited entries for this session only' \
-    'help.e=  e N [path]    edit entry N in place (prompts when path omitted)' \
-    'help.a=  a path        append' \
-    'help.i=  i N path      insert at position N (N = editable count + 1 appends)' \
-    'help.m=  m             semi-automatic dedup: walk duplicate groups one by one' \
-    'help.s=  s             save to fish_user_paths and apply now' \
-    'help.u=  u             undo the last change (up to 20 steps)' \
-    'help.r=  r             discard the buffer and reload' \
-    'help.R=  R             reload the config file (language/theme/prompt)' \
-    'help.q=  q             quit (asks s/d/c when there are unsaved changes)' \
-    'err.unknown=pathed: unknown command "%s", type ? for help' \
-    'err.bad_index=pathed: bad index "%s" (examples: d 2 / d 1-3)' \
-    'err.need_index=pathed: at least one index is required, e.g. d 2' \
-    'err.range=pathed: index out of range: %d (there are %d entries)' \
-    'err.inherited_del=pathed: #%s comes from the environment and cannot be deleted persistently.' \
-    'err.inherited_del_hint=        Use D to drop it for this session; change the upstream config to remove it for good.' \
-    'err.force_managed=pathed: #%d is editable, use d so the change persists.' \
-    'err.edit_inherited=pathed: #%d comes from the environment and cannot be edited persistently.' \
-    'err.edit_inherited_hint=        Insert a new path with i (it wins); the inherited entry stays at the end.' \
-    'err.add_usage=pathed: usage: a <path>' \
-    'err.insert_usage=pathed: usage: i <position> <path>' \
-    'err.insert_range=pathed: position must be within 1..%d' \
-    'err.edit_usage=pathed: usage: e <index> [path]' \
-    'err.edit_dup=pathed: that path already exists at #%d; run m or delete the duplicate first' \
-    'op.edit_dup_prompt=  [s] skip / [x] write anyway: ' \
-    'err.config=pathed: failed to load config file: %s' \
-    'err.lang=pathed: unknown language %s, switching to auto detection' \
-    'err.theme=pathed: unknown theme %s, falling back to auto' \
-    'op.deleted=  - #%d %s' \
-    'op.deleted_session=  - #%d %s (this session only)' \
-    'op.added=  + #%d %s' \
-    'op.edited=  ~ #%d %s → %s' \
-    'op.exists=already present: #%d %s' \
-    'op.move_prompt=  [m] move here / [s] skip / [x] add anyway: ' \
-    'op.skipped=  skipped' \
-    'op.at=already at #%d, nothing to move' \
-    'edit.current=current #%d: %s' \
-    'edit.prompt=new path (empty cancels): ' \
-    'edit.cancel=cancelled' \
-    'edit.same=identical to the current value' \
-    'dedup.none=✓ no duplicates found' \
-    'dedup.head=duplicates found (compared by real path, so /bin and /usr/bin count as one):' \
-    'dedup.managed=editable' \
-    'dedup.inherited=inherited' \
-    'dedup.row=  #%-2d [%s] %s' \
-    'dedup.prompt=  keep which #? (Enter = #%s, s = skip): ' \
-    'dedup.skipped=  skipped' \
-    'dedup.notgroup=  pathed: #%s is not in this group, skipped' \
-    'dedup.inherited_note=(inherited; removed for this session only)' \
-    'dedup.kept=  ✓ kept #%d' \
-    'dedup.nochange=no changes' \
-    'save.done=✓ saved: fish_user_paths has %d entries, PATH has %d' \
-    'save.deduped=⚠ dropped %d duplicate(s) before saving (fish dedupes fish_user_paths anyway)' \
-    'save.shadowed=⚠ %d inherited entr(ies) are shadowed by editable ones and will not appear separately' \
-    'conf.reloaded=✓ config reloaded' \
-    'undo.none=pathed: nothing to undo' \
-    'undo.done=undone' \
-    'reload.confirm=unsaved changes will be lost, continue? [y/N]: ' \
-    'reload.cancel=cancelled' \
-    'reload.done=reloaded' \
-    'quit.prompt=unsaved changes: [s] save and quit / [d] discard / [c] cancel: ' \
-    'quit.continue=continuing' \
-    'quit.discard=changes discarded' \
-    'eof=pathed: end of input' \
-    'eof.dirty=pathed: end of input, unsaved changes discarded' \
-    'conf.title=config file: %s' \
-    'conf.none=(not found, create %s)' \
-    'conf.lang=language: %s' \
-    'conf.lang_auto=(auto, from %s=%s)' \
-    'conf.lang_none=(auto, no LC_ALL/LC_MESSAGES/LANG found, falling back to en)' \
-    'conf.theme=theme: %s' \
-    'conf.prompt=prompt template: %s' \
-    'conf.sample=sample (unsaved): %s' \
-    'conf.colors=colors:' \
-    'conf.color_row=  %-8s %s' \
-    'conf.color_none=(none)' \
-    'conf.nocolor=(disabled: stdout is not a terminal, or NO_COLOR / TERM=dumb)'
+function _pathed_lang_dir
+    if set -q PATHED_LANG_DIR; and test -n "$PATHED_LANG_DIR"
+        echo $PATHED_LANG_DIR
+        return 0
+    end
+    if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
+        echo $XDG_CONFIG_HOME/pathed/lang
+    else
+        echo $HOME/.config/pathed/lang
+    end
+end
+
+function _pathed_lang_file --argument-names lang
+    echo (_pathed_lang_dir)/$lang.fish
+end
+
+# source 前先做语法检查：fish 里 source 到坏文件会连调用者一起中断
+function _pathed_source_checked --argument-names file
+    set -l fish_bin (status fish-path)
+    test -n "$fish_bin"; or set fish_bin fish
+    $fish_bin --no-execute $file 2>/dev/null
+    or return 1
+    source $file
+end
+
+# 加载一个语言包：内置 functions/_pathed_msgs_<lang>.fish，用户目录里的同名文件覆盖同 key
+function _pathed_load_lang --argument-names lang
+    set -l table __pathed_msg_$lang
+    set -q $table; and return 0
+
+    set -l bfile $__pathed_functions_dir/_pathed_msgs_$lang.fish
+    if test -f $bfile
+        source $bfile
+        set -l loader _pathed_msgs_$lang
+        functions -q $loader; and $loader
+    end
+
+    set -l ufile (_pathed_lang_file $lang)
+    if test -f $ufile
+        if _pathed_source_checked $ufile
+            set -l utable __pathed_msg_user_$lang
+            if set -q $utable
+                set -g $table $$utable $$table
+            end
+        else
+            printf '%s\n' (_pathed_t 'err.lang_pack' $ufile) >&2
+        end
+    end
+    return 0
+end
+
+function _pathed_lang_available --argument-names lang
+    test -n "$lang"; or return 1
+    set -l table __pathed_msg_$lang
+    set -q $table; and return 0
+    test -f (_pathed_lang_file $lang); and return 0
+    test -f $__pathed_functions_dir/_pathed_msgs_$lang.fish; and return 0
+    return 1
+end
+
+# locale → 语言，规则来自 pathed_lang_map（"glob=lang"，第一条命中生效）
+function _pathed_lang_for_locale --argument-names loc
+    set -l map $pathed_lang_map
+    set -q map[1]; or set map 'zh*=zh'
+    for rule in $map
+        set -l parts (string split -m1 '=' -- $rule)
+        test (count $parts) -eq 2; or continue
+        set -l pat (string trim -- $parts[1])
+        set -l lang (string trim -- $parts[2])
+        test -n "$pat"; or continue
+        if string match -qi -- $pat $loc
+            echo $lang
+            return 0
+        end
+    end
+    echo en
+end
+# printf 在参数多于占位符时会重复整个格式串；这里按占位符个数截断参数
+function _pathed_fmt --argument-names fmt
+    set -l n (count (string match -ar -- '%[-+ 0#]*[0-9]*(\.[0-9]+)?[sdif]' $fmt))
+    if test $n -eq 0
+        printf '%s' $fmt
+        return 0
+    end
+    set -l use
+    set -l i 0
+    for a in $argv[2..-1]
+        set i (math $i + 1)
+        test $i -le $n; and set -a use $a
+    end
+    printf $fmt $use
+end
 
 function _pathed_t --argument-names key
-    set -l table __pathed_msg_$__pathed_lang
-    set -q $table; or set table __pathed_msg_zh
-    set -l hit (string match -- "$key=*" $$table)
-    if not set -q hit[1]; and test "$__pathed_lang" != zh
-        set hit (string match -- "$key=*" $__pathed_msg_zh)
-    end
+    set -l lang $__pathed_lang
+    test -n "$lang"; or set lang zh
+    _pathed_load_lang $lang
+
+    set -l table __pathed_msg_$lang
+    set -l hit
+    set -q $table; and set hit (string match -- "$key=*" $$table)
+
+    # 缺 key 时按 en → zh 兜底，方便只有部分词条的第三方语言包
     if not set -q hit[1]
-        set hit "$key="
+        for fb in en zh
+            test "$fb" = "$lang"; and continue
+            _pathed_load_lang $fb
+            set -l ftable __pathed_msg_$fb
+            set -q $ftable; or continue
+            set hit (string match -- "$key=*" $$ftable)
+            set -q hit[1]; and break
+        end
     end
-    printf (string replace -r -- '^[^=]*=' '' $hit) $argv[2..-1]
+
+    set -q hit[1]; or set hit "$key="
+    _pathed_fmt (string replace -r -- '^[^=]*=' '' $hit[1]) $argv[2..-1]
 end
 
 # ══════════════════════════════════════════════════════════════════════
@@ -487,6 +405,9 @@ function _pathed_at --argument-names i
         echo $__pathed_tail[(math $i - $m)]
     end
 end
+
+# 文案在 functions/_pathed_msgs_<lang>.fish 里，按需 autoload；
+# 用户可以用 ~/.config/pathed/lang/<lang>.fish 覆盖或新增语言。
 
 function _pathed_total
     math (count $__pathed_managed) + (count $__pathed_tail)
@@ -637,7 +558,7 @@ function _pathed_dispatch --argument-names line
 end
 
 function _pathed_usage
-    for key in usage.head usage.interactive usage.list usage.config usage.help usage.version
+    for key in usage.head usage.interactive usage.list usage.config usage.help usage.dump usage.version
         printf '%s\n' (_pathed_t $key)
     end
     printf '\n'
@@ -653,6 +574,29 @@ function _pathed_help
     end
 end
 
+function _pathed_dump_lang --argument-names lang
+    _pathed_load_lang $lang
+    set -l table __pathed_msg_$lang
+    if not set -q $table
+        printf '%s\n' (_pathed_t 'err.no_lang' $lang) >&2
+        return 1
+    end
+    echo "# pathed $__pathed_version 语言包：$lang"
+    echo "# 保存为 "(_pathed_lang_dir)"/<code>.fish，把 $lang 换成目标语言代码后翻译每行右侧文本"
+    echo "set -g __pathed_msg_user_$lang \\"
+    set -l entries $$table
+    set -l n (count $entries)
+    set -l i 0
+    for e in $entries
+        set i (math $i + 1)
+        if test $i -lt $n
+            echo "    "(string escape -- $e)" \\"
+        else
+            echo "    "(string escape -- $e)
+        end
+    end
+end
+
 function _pathed_print_config
     if test -f "$__pathed_config_file"
         printf '%s\n' (_pathed_t 'conf.title' $__pathed_config_file)
@@ -660,6 +604,8 @@ function _pathed_print_config
         printf '%s\n' (_pathed_t 'conf.none' $__pathed_config_file)
     end
     printf '%s\n' (_pathed_t 'conf.lang' $__pathed_lang)
+    printf '%s\n' (_pathed_t 'conf.lang_dir' (_pathed_lang_dir))
+    printf '%s\n' (_pathed_t 'conf.lang_map' (string join ' ' $pathed_lang_map))
     if test "$pathed_lang" = auto
         if test -n "$__pathed_lang_var"
             printf '%s\n' (_pathed_t 'conf.lang_auto' $__pathed_lang_var $__pathed_lang_val)
@@ -1127,6 +1073,10 @@ function _pathed_cmd_undo
 end
 
 function _pathed_cmd_reload_config
+    # 清掉已缓存的文案表，改过语言包后 R 就能生效
+    for v in (set --names | string match -er '^__pathed_msg_')
+        set -e -g $v
+    end
     _pathed_load_config
     printf '%s\n' (_pathed_paint ok (_pathed_t 'conf.reloaded'))
 end

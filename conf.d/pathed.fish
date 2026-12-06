@@ -14,6 +14,9 @@ function _pathed_uninstall --on-event pathed_uninstall
     # fish 只会删掉 functions/pathed.fish 这个文件，已经 source 进内存的辅助函数
     # 会留到当前 shell 退出，这里顺手清掉。
     set -e -g __pathed_managed __pathed_tail __pathed_dirty __pathed_hist __pathed_ans __pathed_lang __pathed_theme
+    for v in (set --names | string match -er '^__pathed_msg_')
+        set -e -g $v
+    end
     # -e 才会返回整行；只用 -r 拿到的是匹配到的子串
     for fn in (string match -re '^_pathed_' (functions -a))
         functions --erase $fn

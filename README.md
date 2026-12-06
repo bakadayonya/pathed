@@ -125,6 +125,8 @@ set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
 $ pathed --config
 config file: /home/neko/.config/pathed/config.fish
 language: en
+lang dir: /home/neko/.config/pathed/lang
+locale map: zh*=zh
 theme: light
 prompt template: {dirty}path [{managed}/{total}]>
 sample (unsaved): *path [1/3]>
@@ -143,8 +145,32 @@ colors:
 一律英文；三个变量都没有时回退英文。想强制某种语言就直接写 `zh`/`en`，优先级是
 **环境变量 `PATHED_LANG` > 配置文件 > `auto` 检测**。
 
-语言包就是 `functions/pathed.fish` 里的 `__pathed_msg_zh` / `__pathed_msg_en` 两张表，
-加一门语言 = 加一张 `__pathed_msg_<code>` 表，再把语言名加进 `pathed_lang` 的校验。
+### 语言包与 locale 映射（可外化）
+
+内置语言只有 zh/en，文件是 `functions/_pathed_msgs_<lang>.fish`。想加语言或改文案，
+往 `~/.config/pathed/lang/<code>.fish` 放一个包即可，不用改插件：
+
+```fish
+# ~/.config/pathed/lang/ja.fish
+set -g __pathed_msg_user_ja \
+    'render.header=PATH: %d 件 = %d 編集可能 + %d 継承' \
+    'render.note=  永続化されるのは編集可能な層だけです' \
+    'banner=? でコマンド一覧、q で終了（s で保存）'
+```
+
+* 变量名必须是 `__pathed_msg_user_<code>`，语言代码用文件名（`ja.fish` → `pathed_lang ja`）；
+* 只写想覆盖的 key，缺的按 **en → zh** 回退，所以可以只翻一部分；
+* 用户包优先于内置包，也能只覆盖 zh/en 的某几行；
+* 起手式：`pathed --dump-lang en > ~/.config/pathed/lang/ja.fish`，把 `en` 改成 `ja` 再逐行翻译；
+* 目录可用 `PATHED_LANG_DIR` 覆盖；改完在 `pathed` 里按 `R` 重新加载（会清掉文案缓存）。
+
+`pathed_lang_map` 决定 locale → 语言，规则是 `glob=语言`，第一条命中生效：
+
+```fish
+set -g pathed_lang_map 'zh*=zh' 'ja*=ja'      # 默认只有 'zh*=zh'
+```
+
+全不命中时用 en。`--config` 会把语言包目录和映射规则都打出来。
 
 ## 半自动去重
 
@@ -177,9 +203,11 @@ colors:
 ```
 fish-mod/
 ├── functions/pathed.fish      # 命令本体 + 全部辅助函数
+├── functions/_pathed_msgs_zh.fish   # 内置中文文案（autoload）
+├── functions/_pathed_msgs_en.fish   # 内置英文文案（autoload）
 ├── completions/pathed.fish    # --help / --list 补全
 ├── conf.d/pathed.fish         # install/update/uninstall 事件钩子
-├── tests/pathed.test.fish     # 46 条回归测试
+├── tests/pathed.test.fish     # 54 条回归测试
 ├── examples/config.fish       # 配置示例（不会被安装到 fish 配置里）
 └── README.md
 ```
@@ -198,14 +226,15 @@ pathed 测试
   ok   可编辑层排在 PATH 最前
   ok   删除后 fish_user_paths 为空
   ...
-46 通过，0 失败
+54 通过，0 失败
 ```
 
 覆盖：来源划分、删除+持久化、插入+原地修改、重复添加的移动/跳过、继承层拒绝与 `D`、
 `m` 去重（含多组索引交错）、`u` 撤销、跨进程持久化、未知命令与帮助、配置文件切语言、
 `PATHED_LANG` 覆盖、提示符占位符展开、主题与单角色颜色覆盖、未知语言/主题回退、
 重复索引只删一次、保存前去重与遮蔽整理、编辑撞继承层、`~` 展开、EOF 丢弃提示、
-坏配置回退、`R` 重载配置、`--version`、locale 自动检测与优先级。
+坏配置回退、`R` 重载配置、`--version`、locale 自动检测与优先级、自定义语言包与覆盖、
+`pathed_lang_map` 映射、`--dump-lang`。
 
 ## 已知限制
 
