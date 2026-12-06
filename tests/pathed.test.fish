@@ -273,7 +273,7 @@ check_contains 'R 重新加载配置有反馈' 配置已重新载入 $out
 
 # 26. --version（直接调用，不走会话脚本）
 set out (env XDG_CONFIG_HOME=$root/t26/xdg $fishbin -c "source $pf; pathed --version" 2>&1)
-check_contains 'pathed --version 输出版本号' 'pathed 0.5.0' $out
+check_contains 'pathed --version 输出版本号' 'pathed 0.5.1' $out
 
 # 27. auto：按 locale 选语言
 fixture t27 a
@@ -391,6 +391,11 @@ check_contains 'pathed_lang ja 生效' '件 =' $out
 set out (env XDG_CONFIG_HOME=$root/t40/xdg $fishbin -c "source $pf; pathed --dump-lang ja" 2>&1)
 check_contains 'dump ja 输出变量名' 'set -g __pathed_msg_user_ja' $out
 check_contains 'dump ja 输出日文词条' 'render.header=PATH %d 件' $out
+
+# 40. 保存前的自动整理可以用 u 撤回
+fixture t41 a
+set out (session t41 $root/t41/path/a "a $root/t41/path/a" x s u l q)
+check_contains 保存前的整理可撤销 '(重复 #' $out
 
 echo
 printf '%d 通过，%d 失败\n' $pass $fail

@@ -1,4 +1,4 @@
-set -g __pathed_version '0.5.0'
+set -g __pathed_version '0.5.1'
 set -g __pathed_functions_dir (status dirname)
 
 function pathed --description '交互式编辑 PATH（持久化到 fish_user_paths）'
@@ -1027,14 +1027,11 @@ function _pathed_cmd_save
     # fish 写 fish_user_paths 时会自动去重，这里先对齐，避免保存后 PATH 与变量不一致
     set -l uniq (_pathed_unique $__pathed_managed)
     set -l dropped (math (count $__pathed_managed) - (count $uniq))
-    if test $dropped -gt 0
-        set -g __pathed_managed $uniq
-        printf '%s\n' (_pathed_t 'save.deduped' $dropped)
-    end
+
     # fish 重建 PATH 时，同名条目只会保留 fish_user_paths 里那份；
     # 这里先按同样规则把被遮蔽的继承条目从缓冲里去掉，保证保存后看到的就是实际 PATH。
     set -l mkeys
-    for p in $__pathed_managed
+    for p in $uniq
         set -a mkeys (_pathed_key $p)
     end
     set -l tail
@@ -1043,6 +1040,16 @@ function _pathed_cmd_save
         set -a tail $p
     end
     set -l shadowed (math (count $__pathed_tail) - (count $tail))
+
+    # 自动整理改了缓冲，先存一份快照，u 才能真的撤回到整理前
+    if test $dropped -gt 0; or test $shadowed -gt 0
+        _pathed_push_undo
+    end
+
+    if test $dropped -gt 0
+        set -g __pathed_managed $uniq
+        printf '%s\n' (_pathed_t 'save.deduped' $dropped)
+    end
     if test $shadowed -gt 0
         set -g __pathed_tail $tail
         printf '%s\n' (_pathed_t 'save.shadowed' $shadowed)
