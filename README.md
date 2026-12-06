@@ -1,5 +1,7 @@
 # pathed — 交互式 PATH 编辑器
 
+> fish ≥ 3.4 · fisher 4.x · 60 条测试 · MIT
+
 一个 fisher 插件：像编辑列表一样编辑 `PATH`——删除、原地修改、追加、按索引插入、半自动去重，
 按 `s` 写进 fish 的持久层，重启依然生效。
 
@@ -8,7 +10,7 @@ $ pathed
 
 PATH 5 条 = 可编辑 2 + 继承 3
   只有「可编辑层」能被持久化；继承层来自环境
-  + 1  /home/neko/.local/bin
+  + 1  /home/you/.local/bin
   + 2  /opt/foo/bin
   ── 以下继承自环境（只读，D 可临时移除）──
     3  /usr/local/bin
@@ -22,15 +24,30 @@ pathed> s
 ✓ 已保存：fish_user_paths 2 条，当前 PATH 5 条
 ```
 
+（为了简洁，上面省掉了每条命令后的重绘。）
+
 ## 安装
+
+需要 fish ≥ 3.4（在 4.9.3 上开发测试）和 [fisher](https://github.com/jorgebucaran/fisher) 4.x：
 
 ```console
 fisher install bakadayonya/pathed
-# 或者从本地目录装
-fisher install ~/dwork/fish-mod
 ```
 
-依赖：fish ≥ 3.4（在 4.9.3 上开发测试），fisher 4.x。没有别的依赖，去重、排序全部用 fish 内建实现。
+要锁定版本就带上 tag：
+
+```console
+fisher install bakadayonya/pathed@v0.5.1
+```
+
+卸载：
+
+```console
+fisher remove bakadayonya/pathed
+```
+
+插件只往 `~/.config/fish/{functions,completions,conf.d}` 放文件，不会改你的 `config.fish`；
+卸载后 `fish_user_paths` 原样保留。没有别的依赖，去重、排序全部用 fish 内建实现。
 
 ## 命令
 
@@ -49,7 +66,8 @@ fisher install ~/dwork/fish-mod
 | `q` | 退出（有未保存改动会问 `s` 保存 / `d` 丢弃 / `c` 取消） |
 | `?` | 帮助 |
 
-非交互用法：`pathed --list` 只打印当前 PATH，`pathed --config` 查看生效中的配置，`pathed --version` 看版本，`pathed --help` 看用法。
+非交互用法：`pathed --list` 只打印当前 PATH，`pathed --config` 查看生效中的配置，
+`pathed --dump-lang <code>` 导出语言包，`pathed --version` 看版本，`pathed --help` 看用法。
 
 ## 为什么 PATH 分成两层
 
@@ -88,7 +106,7 @@ PATH = $fish_user_paths（universal，持久化） ++ 父进程继承来的其�
 每次 `pathed` 启动时 source 一次，改完不用重装插件：
 
 ```fish
-set -g pathed_lang auto                                    # auto（默认）/ zh / en
+set -g pathed_lang auto                                    # auto（默认）/ zh / en / ja / eo
 set -g pathed_theme light                                  # auto（默认）/ dark / light / none / mono
 set -g pathed_prompt '{dirty}path [{managed}/{total}]> '   # 提示符模板
 set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
@@ -116,17 +134,16 @@ set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
 优先级：**默认值 < 配置文件 < 环境变量**，环境变量有
 `PATHED_CONFIG`（换配置文件路径）、`PATHED_LANG`、`PATHED_THEME`、`PATHED_PROMPT`。
 另外输出不是终端、设了 `NO_COLOR`、或 `TERM=dumb` 时自动关色（只影响显示，不影响配置）。
-本机环境里 `NO_COLOR=1`、`TERM=dumb` 是设置过的，所以管道里一定无色；如果真终端里也没颜色，
-在配置里加一行 `set -e NO_COLOR` 即可。
+如果终端里也没颜色，先查一下这两个变量，必要时在配置里加 `set -e NO_COLOR`。
 
 看当前生效的配置：
 
 ```console
 $ pathed --config
-config file: /home/neko/.config/pathed/config.fish
+config file: /home/you/.config/pathed/config.fish
 language: en
-lang dir: /home/neko/.config/pathed/lang
-locale map: zh*=zh
+lang dir: /home/you/.config/pathed/lang
+locale map: zh*=zh ja*=ja eo*=eo
 theme: light
 prompt template: {dirty}path [{managed}/{total}]>
 sample (unsaved): *path [1/3]>
@@ -141,9 +158,9 @@ colors:
 ```
 
 改完配置不用退出重进：在 `pathed` 里按 `R` 会重新加载配置（语言/主题/提示符立刻生效）。
-`auto` 的检测顺序是 **`LC_ALL` → `LC_MESSAGES` → `LANG`**：值是 `zh*` 就用中文，其余（含 `C`/`POSIX`）
-一律英文；三个变量都没有时回退英文。想强制某种语言就直接写 `zh`/`en`，优先级是
-**环境变量 `PATHED_LANG` > 配置文件 > `auto` 检测**。
+`auto` 按 **`LC_ALL` → `LC_MESSAGES` → `LANG`** 的顺序取第一个非空值，再套 `pathed_lang_map`
+（默认 `zh*=zh ja*=ja eo*=eo`，其余含 `C`/`POSIX` 一律 en）。想强制某种语言就直接写
+`zh`/`en`/`ja`/`eo`，优先级是 **环境变量 `PATHED_LANG` > 配置文件 > `auto` 检测**。
 
 ### 语言包与 locale 映射（可外化）
 
@@ -151,17 +168,17 @@ colors:
 往 `~/.config/pathed/lang/<code>.fish` 放一个包即可，不用改插件：
 
 ```fish
-# ~/.config/pathed/lang/ja.fish
-set -g __pathed_msg_user_ja \
-    'render.header=PATH: %d 件 = %d 編集可能 + %d 継承' \
-    'render.note=  永続化されるのは編集可能な層だけです' \
-    'banner=? でコマンド一覧、q で終了（s で保存）'
+# ~/.config/pathed/lang/fr.fish
+set -g __pathed_msg_user_fr \
+    'render.header=PATH : %d entrées = %d modifiables + %d héritées' \
+    'render.note=  seule la couche modifiable est persistée' \
+    'banner=? pour les commandes, q pour quitter (s sauvegarde)'
 ```
 
-* 变量名必须是 `__pathed_msg_user_<code>`，语言代码用文件名（`ja.fish` → `pathed_lang ja`）；
+* 变量名必须是 `__pathed_msg_user_<code>`，语言代码用文件名（`fr.fish` → `pathed_lang fr`）；
 * 只写想覆盖的 key，缺的按 **en → zh** 回退，所以可以只翻一部分；
-* 用户包优先于内置包，也能只覆盖 zh/en 的某几行；
-* 起手式：`pathed --dump-lang en > ~/.config/pathed/lang/ja.fish`，把 `en` 改成 `ja` 再逐行翻译；
+* 用户包优先于内置包，也能只覆盖 zh/en/ja/eo 的某几行；
+* 起手式：`pathed --dump-lang en > ~/.config/pathed/lang/fr.fish`，把 `en` 改成 `fr` 再逐行翻译；
 * 目录可用 `PATHED_LANG_DIR` 覆盖；改完在 `pathed` 里按 `R` 重新加载（会清掉文案缓存）。
 
 `pathed_lang_map` 决定 locale → 语言，规则是 `glob=语言`，第一条命中生效：
@@ -201,16 +218,15 @@ set -g pathed_lang_map 'zh*=zh' 'ja*=ja' 'eo*=eo'   # 默认值
 ## 文件结构
 
 ```
-fish-mod/
-├── functions/pathed.fish      # 命令本体 + 全部辅助函数
-├── functions/_pathed_msgs_zh.fish   # 内置中文文案（autoload）
-├── functions/_pathed_msgs_en.fish   # 内置英文文案
-├── functions/_pathed_msgs_ja.fish   # 内置日语文案
-├── functions/_pathed_msgs_eo.fish   # 内置世界语文案
-├── completions/pathed.fish    # --help / --list 补全
-├── conf.d/pathed.fish         # install/update/uninstall 事件钩子
-├── tests/pathed.test.fish     # 59 条回归测试
-├── examples/config.fish       # 配置示例（不会被安装到 fish 配置里）
+pathed/
+├── functions/
+│   ├── pathed.fish              # 命令本体 + 全部辅助函数
+│   └── _pathed_msgs_{zh,en,ja,eo}.fish   # 内置语言包（按需加载）
+├── completions/pathed.fish      # --help / --list / --dump-lang 补全
+├── conf.d/pathed.fish           # install/update/uninstall 事件钩子
+├── tests/pathed.test.fish       # 60 条回归测试
+├── examples/config.fish         # 配置示例（不会被安装到 fish 配置里）
+├── LICENSE
 └── README.md
 ```
 
@@ -228,7 +244,7 @@ pathed 测试
   ok   可编辑层排在 PATH 最前
   ok   删除后 fish_user_paths 为空
   ...
-59 通过，0 失败
+60 通过，0 失败
 ```
 
 覆盖：来源划分、删除+持久化、插入+原地修改、重复添加的移动/跳过、继承层拒绝与 `D`、
@@ -237,6 +253,18 @@ pathed 测试
 重复索引只删一次、保存前去重与遮蔽整理、编辑撞继承层、`~` 展开、EOF 丢弃提示、
 坏配置回退、`R` 重载配置、`--version`、locale 自动检测与优先级、自定义语言包与覆盖、
 `pathed_lang_map` 映射、`--dump-lang`、内置 ja/eo 语言包。
+
+## 本地开发
+
+```console
+git clone https://github.com/bakadayonya/pathed
+cd pathed
+fisher install (pwd)     # fisher 接受本地目录
+fish tests/pathed.test.fish
+```
+
+改完代码后 `fisher update (pwd)` 重新同步；测完 `fisher remove (pwd)`。
+测试全部在临时 `XDG_CONFIG_HOME` 里跑，不会碰你真实的 fish 配置。
 
 ## 已知限制
 
