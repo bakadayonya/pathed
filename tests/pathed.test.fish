@@ -273,7 +273,7 @@ check_contains 'R 重新加载配置有反馈' 配置已重新载入 $out
 
 # 26. --version（直接调用，不走会话脚本）
 set out (env XDG_CONFIG_HOME=$root/t26/xdg $fishbin -c "source $pf; pathed --version" 2>&1)
-check_contains 'pathed --version 输出版本号' 'pathed 0.4.0' $out
+check_contains 'pathed --version 输出版本号' 'pathed 0.5.0' $out
 
 # 27. auto：按 locale 选语言
 fixture t27 a
@@ -360,6 +360,37 @@ check_contains 'dump 输出包含词条' 'usage.head=Usage:' $out
 # 35. dump 不存在的语言
 set out (env XDG_CONFIG_HOME=$root/t36/xdg $fishbin -c "source $pf; pathed --dump-lang zz" 2>&1)
 check_contains 'dump 不存在的语言会报错' 没有这个语言包 $out
+
+# 36. 内置日语包：locale 自动检测
+fixture t37 a
+set -g TEST_LOCALE ja_JP.UTF-8
+set -g TEST_MODE list
+set out (session t37 '')
+set -e TEST_MODE
+set -e TEST_LOCALE
+check_contains 'LANG=ja_JP 自动用日语' '件 =' $out
+
+# 37. 内置世界语包：locale 自动检测
+fixture t38 a
+set -g TEST_LOCALE eo.UTF-8
+set -g TEST_MODE list
+set out (session t38 '')
+set -e TEST_MODE
+set -e TEST_LOCALE
+check_contains 'LANG=eo 自动用世界语' 'eroj =' $out
+
+# 38. 显式指定日语
+fixture t39 a
+write_config t39 'set -g pathed_lang ja'
+set -g TEST_MODE list
+set out (session t39 '')
+set -e TEST_MODE
+check_contains 'pathed_lang ja 生效' '件 =' $out
+
+# 39. dump 内置日语包
+set out (env XDG_CONFIG_HOME=$root/t40/xdg $fishbin -c "source $pf; pathed --dump-lang ja" 2>&1)
+check_contains 'dump ja 输出变量名' 'set -g __pathed_msg_user_ja' $out
+check_contains 'dump ja 输出日文词条' 'render.header=PATH %d 件' $out
 
 echo
 printf '%d 通过，%d 失败\n' $pass $fail

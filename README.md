@@ -96,7 +96,7 @@ set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
 
 | 变量 | 作用 |
 | --- | --- |
-| `pathed_lang` | 界面语言：`auto`（默认，按 locale 检测）、`zh`、`en` |
+| `pathed_lang` | 界面语言：`auto`（默认，按 locale 检测）、`zh`、`en`、`ja`、`eo` |
 | `pathed_theme` | 配色主题：`auto`/`dark`（默认）、`light`、`none`/`mono`（无色） |
 | `pathed_prompt` | 提示符模板，支持占位符 |
 | `pathed_color_<角色>` | 覆盖某个角色的颜色，值就是 `set_color` 的参数串 |
@@ -147,7 +147,7 @@ colors:
 
 ### 语言包与 locale 映射（可外化）
 
-内置语言只有 zh/en，文件是 `functions/_pathed_msgs_<lang>.fish`。想加语言或改文案，
+内置语言有 **zh / en / ja / eo**，文件是 `functions/_pathed_msgs_<lang>.fish`。想加语言或改文案，
 往 `~/.config/pathed/lang/<code>.fish` 放一个包即可，不用改插件：
 
 ```fish
@@ -167,7 +167,7 @@ set -g __pathed_msg_user_ja \
 `pathed_lang_map` 决定 locale → 语言，规则是 `glob=语言`，第一条命中生效：
 
 ```fish
-set -g pathed_lang_map 'zh*=zh' 'ja*=ja'      # 默认只有 'zh*=zh'
+set -g pathed_lang_map 'zh*=zh' 'ja*=ja' 'eo*=eo'   # 默认值
 ```
 
 全不命中时用 en。`--config` 会把语言包目录和映射规则都打出来。
@@ -204,10 +204,12 @@ set -g pathed_lang_map 'zh*=zh' 'ja*=ja'      # 默认只有 'zh*=zh'
 fish-mod/
 ├── functions/pathed.fish      # 命令本体 + 全部辅助函数
 ├── functions/_pathed_msgs_zh.fish   # 内置中文文案（autoload）
-├── functions/_pathed_msgs_en.fish   # 内置英文文案（autoload）
+├── functions/_pathed_msgs_en.fish   # 内置英文文案
+├── functions/_pathed_msgs_ja.fish   # 内置日语文案
+├── functions/_pathed_msgs_eo.fish   # 内置世界语文案
 ├── completions/pathed.fish    # --help / --list 补全
 ├── conf.d/pathed.fish         # install/update/uninstall 事件钩子
-├── tests/pathed.test.fish     # 54 条回归测试
+├── tests/pathed.test.fish     # 59 条回归测试
 ├── examples/config.fish       # 配置示例（不会被安装到 fish 配置里）
 └── README.md
 ```
@@ -226,7 +228,7 @@ pathed 测试
   ok   可编辑层排在 PATH 最前
   ok   删除后 fish_user_paths 为空
   ...
-54 通过，0 失败
+59 通过，0 失败
 ```
 
 覆盖：来源划分、删除+持久化、插入+原地修改、重复添加的移动/跳过、继承层拒绝与 `D`、
@@ -234,7 +236,7 @@ pathed 测试
 `PATHED_LANG` 覆盖、提示符占位符展开、主题与单角色颜色覆盖、未知语言/主题回退、
 重复索引只删一次、保存前去重与遮蔽整理、编辑撞继承层、`~` 展开、EOF 丢弃提示、
 坏配置回退、`R` 重载配置、`--version`、locale 自动检测与优先级、自定义语言包与覆盖、
-`pathed_lang_map` 映射、`--dump-lang`。
+`pathed_lang_map` 映射、`--dump-lang`、内置 ja/eo 语言包。
 
 ## 已知限制
 

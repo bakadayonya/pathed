@@ -1,4 +1,4 @@
-set -g __pathed_version '0.4.0'
+set -g __pathed_version '0.5.0'
 set -g __pathed_functions_dir (status dirname)
 
 function pathed --description '交互式编辑 PATH（持久化到 fish_user_paths）'
@@ -80,7 +80,7 @@ end
 
 function _pathed_load_config
     set -q pathed_lang; or set -g pathed_lang auto
-    set -q pathed_lang_map; or set -g pathed_lang_map 'zh*=zh'
+    set -q pathed_lang_map; or set -g pathed_lang_map 'zh*=zh' 'ja*=ja' 'eo*=eo'
     set -q pathed_theme; or set -g pathed_theme auto
     set -q pathed_prompt; or set -g pathed_prompt '{dirty}pathed> '
 
@@ -304,7 +304,7 @@ end
 # locale → 语言，规则来自 pathed_lang_map（"glob=lang"，第一条命中生效）
 function _pathed_lang_for_locale --argument-names loc
     set -l map $pathed_lang_map
-    set -q map[1]; or set map 'zh*=zh'
+    set -q map[1]; or set map 'zh*=zh' 'ja*=ja' 'eo*=eo'
     for rule in $map
         set -l parts (string split -m1 '=' -- $rule)
         test (count $parts) -eq 2; or continue

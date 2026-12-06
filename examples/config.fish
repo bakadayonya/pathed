@@ -17,9 +17,8 @@ set -g pathed_theme auto
 # set -g pathed_theme none          # 完全无色，适合纯文本终端
 
 # ── locale → 语言 映射（glob=lang，第一条命中生效）────────────────────
-# 默认只有 'zh*=zh'，其余一律 en。没有对应语言包时会警告并回退 en。
-set -g pathed_lang_map 'zh*=zh'
-# set -g pathed_lang_map 'zh*=zh' 'ja*=ja'
+# 内置语言：zh / en / ja / eo。没有对应语言包时会警告并回退 en。
+set -g pathed_lang_map 'zh*=zh' 'ja*=ja' 'eo*=eo'
 
 # ── 语言包目录（默认 $XDG_CONFIG_HOME/pathed/lang）────────────────────
 # 放 <code>.fish，内容为 `set -g __pathed_msg_user_<code> 'key=文本' ...`，
