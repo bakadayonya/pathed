@@ -1,4 +1,4 @@
-set -g __pathed_version '0.2.0'
+set -g __pathed_version '0.3.0'
 
 function pathed --description '交互式编辑 PATH（持久化到 fish_user_paths）'
     argparse h/help l/list c/config v/version -- $argv
@@ -56,8 +56,24 @@ function _pathed_config_file
     end
 end
 
+# 按 locale 猜语言：LC_ALL > LC_MESSAGES > LANG，缺失时回退 en
+function _pathed_lang_detect
+    set -g __pathed_detected_lang en
+    set -g __pathed_lang_var ''
+    set -g __pathed_lang_val ''
+    for var in LC_ALL LC_MESSAGES LANG
+        set -q $var; or continue
+        set -l v (string trim -- $$var)
+        test -n "$v"; or continue
+        set -g __pathed_lang_var $var
+        set -g __pathed_lang_val $v
+        string match -q 'zh*' $v; and set -g __pathed_detected_lang zh
+        return 0
+    end
+end
+
 function _pathed_load_config
-    set -q pathed_lang; or set -g pathed_lang zh
+    set -q pathed_lang; or set -g pathed_lang auto
     set -q pathed_theme; or set -g pathed_theme auto
     set -q pathed_prompt; or set -g pathed_prompt '{dirty}pathed> '
 
@@ -83,11 +99,18 @@ function _pathed_load_config
     set -g pathed_lang $pathed_lang[1]
     set -g pathed_theme $pathed_theme[1]
 
-    if test -z "$pathed_lang"
-        set -g pathed_lang zh
-    else if not contains -- $pathed_lang zh en
+    # 语言：显式 zh/en 优先，auto 时按 LC_ALL → LC_MESSAGES → LANG 检测
+    if test -z "$pathed_lang"; or test "$pathed_lang" = auto
+        set -g pathed_lang auto
+        _pathed_lang_detect
+        set -g __pathed_lang $__pathed_detected_lang
+    else if contains -- $pathed_lang zh en
+        set -g __pathed_lang $pathed_lang
+    else
         printf '%s\n' (_pathed_t 'err.lang' $pathed_lang) >&2
-        set -g pathed_lang zh
+        set -g pathed_lang auto
+        _pathed_lang_detect
+        set -g __pathed_lang $__pathed_detected_lang
     end
 
     if test -z "$pathed_theme"
@@ -97,7 +120,6 @@ function _pathed_load_config
         set -g pathed_theme auto
     end
 
-    set -g __pathed_lang $pathed_lang
     set -g __pathed_theme $pathed_theme
 
     set -g __pathed_use_color 1
@@ -256,7 +278,7 @@ set -g __pathed_msg_zh \
     'err.edit_dup=pathed: 新路径已存在于 #%d，请先 m 去重或删掉重复项' \
     'op.edit_dup_prompt=  [s] 跳过 / [x] 仍然写入: ' \
     'err.config=pathed: 配置文件加载失败：%s' \
-    'err.lang=pathed: 未知语言 %s，回退到 zh' \
+    'err.lang=pathed: 未知语言 %s，改为自动检测' \
     'err.theme=pathed: 未知主题 %s，回退到 auto' \
     'op.deleted=  - #%d %s' \
     'op.deleted_session=  - #%d %s（仅本次会话）' \
@@ -298,6 +320,8 @@ set -g __pathed_msg_zh \
     'conf.title=配置文件：%s' \
     'conf.none=（未找到，可创建 %s）' \
     'conf.lang=语言：%s' \
+    'conf.lang_auto=（auto，依据 %s=%s）' \
+    'conf.lang_none=（auto，未检测到 LC_ALL/LC_MESSAGES/LANG，回退 en）' \
     'conf.theme=主题：%s' \
     'conf.prompt=提示符模板：%s' \
     'conf.sample=示例（未保存状态）：%s' \
@@ -352,7 +376,7 @@ set -g __pathed_msg_en \
     'err.edit_dup=pathed: that path already exists at #%d; run m or delete the duplicate first' \
     'op.edit_dup_prompt=  [s] skip / [x] write anyway: ' \
     'err.config=pathed: failed to load config file: %s' \
-    'err.lang=pathed: unknown language %s, falling back to zh' \
+    'err.lang=pathed: unknown language %s, switching to auto detection' \
     'err.theme=pathed: unknown theme %s, falling back to auto' \
     'op.deleted=  - #%d %s' \
     'op.deleted_session=  - #%d %s (this session only)' \
@@ -394,6 +418,8 @@ set -g __pathed_msg_en \
     'conf.title=config file: %s' \
     'conf.none=(not found, create %s)' \
     'conf.lang=language: %s' \
+    'conf.lang_auto=(auto, from %s=%s)' \
+    'conf.lang_none=(auto, no LC_ALL/LC_MESSAGES/LANG found, falling back to en)' \
     'conf.theme=theme: %s' \
     'conf.prompt=prompt template: %s' \
     'conf.sample=sample (unsaved): %s' \
@@ -634,6 +660,13 @@ function _pathed_print_config
         printf '%s\n' (_pathed_t 'conf.none' $__pathed_config_file)
     end
     printf '%s\n' (_pathed_t 'conf.lang' $__pathed_lang)
+    if test "$pathed_lang" = auto
+        if test -n "$__pathed_lang_var"
+            printf '%s\n' (_pathed_t 'conf.lang_auto' $__pathed_lang_var $__pathed_lang_val)
+        else
+            printf '%s\n' (_pathed_t 'conf.lang_none')
+        end
+    end
     printf '%s\n' (_pathed_t 'conf.theme' $__pathed_theme)
     printf '%s\n' (_pathed_t 'conf.prompt' "$pathed_prompt")
     set -l prev_dirty $__pathed_dirty

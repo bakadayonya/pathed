@@ -6,8 +6,9 @@
 # 优先级：默认值 < 本文件 < 环境变量（PATHED_LANG / PATHED_THEME / PATHED_PROMPT / PATHED_CONFIG）
 # 查看当前生效值：pathed --config
 
-# ── 语言：zh（默认）/ en ──────────────────────────────────────────────
-set -g pathed_lang zh
+# ── 语言：auto（默认，按 LC_ALL → LC_MESSAGES → LANG 检测）/ zh / en ──
+set -g pathed_lang auto
+# set -g pathed_lang zh
 # set -g pathed_lang en
 
 # ── 主题：auto（默认，等同 dark）/ light / none / mono ────────────────

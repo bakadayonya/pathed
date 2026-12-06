@@ -88,7 +88,7 @@ PATH = $fish_user_paths（universal，持久化） ++ 父进程继承来的其�
 每次 `pathed` 启动时 source 一次，改完不用重装插件：
 
 ```fish
-set -g pathed_lang en                                      # zh（默认）/ en
+set -g pathed_lang auto                                    # auto（默认）/ zh / en
 set -g pathed_theme light                                  # auto（默认）/ dark / light / none / mono
 set -g pathed_prompt '{dirty}path [{managed}/{total}]> '   # 提示符模板
 set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
@@ -96,7 +96,7 @@ set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
 
 | 变量 | 作用 |
 | --- | --- |
-| `pathed_lang` | 界面语言：`zh`（默认）、`en` |
+| `pathed_lang` | 界面语言：`auto`（默认，按 locale 检测）、`zh`、`en` |
 | `pathed_theme` | 配色主题：`auto`/`dark`（默认）、`light`、`none`/`mono`（无色） |
 | `pathed_prompt` | 提示符模板，支持占位符 |
 | `pathed_color_<角色>` | 覆盖某个角色的颜色，值就是 `set_color` 的参数串 |
@@ -139,6 +139,10 @@ colors:
 ```
 
 改完配置不用退出重进：在 `pathed` 里按 `R` 会重新加载配置（语言/主题/提示符立刻生效）。
+`auto` 的检测顺序是 **`LC_ALL` → `LC_MESSAGES` → `LANG`**：值是 `zh*` 就用中文，其余（含 `C`/`POSIX`）
+一律英文；三个变量都没有时回退英文。想强制某种语言就直接写 `zh`/`en`，优先级是
+**环境变量 `PATHED_LANG` > 配置文件 > `auto` 检测**。
+
 语言包就是 `functions/pathed.fish` 里的 `__pathed_msg_zh` / `__pathed_msg_en` 两张表，
 加一门语言 = 加一张 `__pathed_msg_<code>` 表，再把语言名加进 `pathed_lang` 的校验。
 
@@ -175,7 +179,7 @@ fish-mod/
 ├── functions/pathed.fish      # 命令本体 + 全部辅助函数
 ├── completions/pathed.fish    # --help / --list 补全
 ├── conf.d/pathed.fish         # install/update/uninstall 事件钩子
-├── tests/pathed.test.fish     # 41 条回归测试
+├── tests/pathed.test.fish     # 46 条回归测试
 ├── examples/config.fish       # 配置示例（不会被安装到 fish 配置里）
 └── README.md
 ```
@@ -194,14 +198,14 @@ pathed 测试
   ok   可编辑层排在 PATH 最前
   ok   删除后 fish_user_paths 为空
   ...
-41 通过，0 失败
+46 通过，0 失败
 ```
 
 覆盖：来源划分、删除+持久化、插入+原地修改、重复添加的移动/跳过、继承层拒绝与 `D`、
 `m` 去重（含多组索引交错）、`u` 撤销、跨进程持久化、未知命令与帮助、配置文件切语言、
 `PATHED_LANG` 覆盖、提示符占位符展开、主题与单角色颜色覆盖、未知语言/主题回退、
 重复索引只删一次、保存前去重与遮蔽整理、编辑撞继承层、`~` 展开、EOF 丢弃提示、
-坏配置回退、`R` 重载配置、`--version`。
+坏配置回退、`R` 重载配置、`--version`、locale 自动检测与优先级。
 
 ## 已知限制
 

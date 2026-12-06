@@ -35,8 +35,12 @@ function session_raw --argument-names tag path fup
     if set -q TEST_HOME; and test -n "$TEST_HOME"
         set home $TEST_HOME
     end
+    set -l loc zh_CN.UTF-8
+    if set -q TEST_LOCALE; and test -n "$TEST_LOCALE"
+        set loc $TEST_LOCALE
+    end
     printf '%s\n' $argv[4..-1] | env XDG_CONFIG_HOME=$xdg PATH="$path" TEST_FUP="$fup" TEST_MODE="$TEST_MODE" \
-        HOME="$home" PATHED_LANG="$PATHED_LANG" PLUGIN_FILE=$pf $fishbin $runner 2>&1
+        HOME="$home" LANG="$loc" LC_ALL= LC_MESSAGES= PATHED_LANG="$PATHED_LANG" PLUGIN_FILE=$pf $fishbin $runner 2>&1
 end
 
 function write_config --argument-names tag
@@ -263,7 +267,54 @@ check_contains 'R 重新加载配置有反馈' 配置已重新载入 $out
 
 # 26. --version（直接调用，不走会话脚本）
 set out (env XDG_CONFIG_HOME=$root/t26/xdg $fishbin -c "source $pf; pathed --version" 2>&1)
-check_contains 'pathed --version 输出版本号' 'pathed 0.2.0' $out
+check_contains 'pathed --version 输出版本号' 'pathed 0.3.0' $out
+
+# 27. auto：按 locale 选语言
+fixture t27 a
+set -g TEST_LOCALE en_US.UTF-8
+set -g TEST_MODE list
+set out (session t27 '')
+set -e TEST_MODE
+set -e TEST_LOCALE
+check_contains 'locale=en_US 时自动用英文' 'entries =' $out
+
+fixture t28 a
+set -g TEST_LOCALE zh_CN.UTF-8
+set -g TEST_MODE list
+set out (session t28 '')
+set -e TEST_MODE
+set -e TEST_LOCALE
+check_contains 'locale=zh_CN 时自动用中文' '条 =' $out
+
+# 28. 显式 PATHED_LANG 优先于 locale
+fixture t29 a
+set -g TEST_LOCALE en_US.UTF-8
+set -g PATHED_LANG zh
+set -g TEST_MODE list
+set out (session t29 '')
+set -e TEST_MODE
+set -e PATHED_LANG
+set -e TEST_LOCALE
+check_contains 'PATHED_LANG 优先于 locale' '条 =' $out
+
+# 29. 配置文件里的语言优先于 locale
+fixture t30 a
+write_config t30 'set -g pathed_lang en'
+set -g TEST_LOCALE zh_CN.UTF-8
+set -g TEST_MODE list
+set out (session t30 '')
+set -e TEST_MODE
+set -e TEST_LOCALE
+check_contains '配置文件语言优先于 locale' 'entries =' $out
+
+# 30. --config 显示 auto 的判定依据
+fixture t31 a
+set -g TEST_LOCALE zh_CN.UTF-8
+set -g TEST_MODE config
+set out (session t31 '')
+set -e TEST_MODE
+set -e TEST_LOCALE
+check_contains '--config 显示 auto 依据' 'LANG=zh_CN.UTF-8' $out
 
 echo
 printf '%d 通过，%d 失败\n' $pass $fail
