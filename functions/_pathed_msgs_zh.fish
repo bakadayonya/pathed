@@ -118,5 +118,29 @@ function _pathed_msgs_zh
         'refresh.applied=刷新方式：%s' \
         'refresh.append=追加输出' \
         'refresh.clear=清屏刷新' \
+        'menu.title=设置' \
+        'menu.pick=选择编号（q 返回）: ' \
+        'menu.lang=语言：%s' \
+        'menu.theme=主题：%s' \
+        'menu.refresh=刷新方式：%s' \
+        'menu.prompt=提示符：%s' \
+        'menu.color=颜色' \
+        'menu.config=配置文件：%s' \
+        'menu.save=保存当前设置到配置文件' \
+        'menu.saved=已写入 %s' \
+        'menu.save_failed=pathed: 写入配置失败：%s' \
+        'menu.config_line=配置文件：%s' \
+        'menu.unknown=pathed: 无效选择：%s' \
+        'theme.title=选择主题：' \
+        'theme.applied=主题已切换：%s' \
+        'refresh.title=选择刷新方式：' \
+        'prompt.title=选择提示符模板：' \
+        'prompt.custom=输入自定义模板：' \
+        'prompt.applied=提示符已更新' \
+        'color.title=选择要调整的角色：' \
+        'color.value_title=选择 %s 的颜色：' \
+        'color.default=默认（跟随主题）' \
+        'color.applied=已设置 %s' \
+        'help.S=  S            设置菜单（语言/主题/刷新/提示符/颜色）' \
         'conf.nocolor=（未启用：输出不是终端，或 NO_COLOR / TERM=dumb）'
 end

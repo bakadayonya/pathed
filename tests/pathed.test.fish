@@ -273,7 +273,7 @@ check_contains 'R 重新加载配置有反馈' 配置已重新载入 $out
 
 # 26. --version（直接调用，不走会话脚本）
 set out (env XDG_CONFIG_HOME=$root/t26/xdg $fishbin -c "source $pf; pathed --version" 2>&1)
-check_contains 'pathed --version 输出版本号' 'pathed 0.6.0' $out
+check_contains 'pathed --version 输出版本号' 'pathed 0.7.0' $out
 
 # 27. auto：按 locale 选语言
 fixture t27 a
@@ -437,6 +437,43 @@ set -g TEST_MODE config
 set out (session t46 '')
 set -e TEST_MODE
 check_contains '--config 显示刷新方式' '刷新方式：append' $out
+
+# 46. ? 帮助不被清屏冲掉（sticky，不重绘）
+fixture t47 a
+set out (session t47 '' '?' q)
+set -l hits (string match -a -- 'PATH 1 条*' $out)
+check 帮助输出后不重绘列表 1 (count $hits)
+
+# 47. S 菜单改主题
+fixture t48 a
+set out (session t48 '' S 2 3 q q)
+check_contains 'S 菜单可以改主题' '主题已切换：light' $out
+
+# 48. S 菜单保存设置
+fixture t49 a
+mkdir -p $root/t49/xdg/pathed
+session t49 '' S 2 3 7 q q >/dev/null
+set -l cfg (string collect < $root/t49/xdg/pathed/config.fish)
+check_contains 'S 菜单写入了受管块' '# >>> pathed: settings >>>' $cfg
+check_contains 保存的主题正确 'set -g pathed_theme light' $cfg
+
+# 49. S 菜单改刷新方式
+fixture t50 a
+set out (session t50 '' S 3 2 q q)
+check_contains 'S 菜单可以改刷新方式' 清屏刷新 $out
+
+# 50. S 菜单改颜色
+fixture t51 a
+set out (session t51 '' S 5 1 2 q q)
+check_contains 'S 菜单可以改颜色' '已设置 index' $out
+
+# 51. 列表里家目录缩略成 ~
+fixture t52 a
+set -g TEST_HOME $root/t52/home
+mkdir -p $TEST_HOME/bin
+set out (session_raw t52 "$TEST_HOME/bin:/usr/bin" '' l q)
+set -e TEST_HOME
+check_contains '家目录显示成 ~' '~/bin' $out
 
 echo
 printf '%d 通过，%d 失败\n' $pass $fail

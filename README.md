@@ -1,6 +1,6 @@
 # pathed — 交互式 PATH 编辑器
 
-> fish ≥ 3.4 · fisher 4.x · 66 条测试 · MIT
+> fish ≥ 3.4 · fisher 4.x · 73 条测试 · MIT
 
 一个 fisher 插件：像编辑列表一样编辑 `PATH`——删除、原地修改、追加、按索引插入、半自动去重，
 按 `s` 写进 fish 的持久层，重启依然生效。
@@ -37,7 +37,7 @@ fisher install bakadayonya/pathed
 要锁定版本就带上 tag：
 
 ```console
-fisher install bakadayonya/pathed@v0.6.0
+fisher install bakadayonya/pathed@v0.7.0
 ```
 
 卸载：
@@ -63,6 +63,7 @@ fisher remove bakadayonya/pathed
 | `u` | 撤销上一次修改（最多 20 步） |
 | `L` | 切换界面语言（列出可用语言，可选写入配置文件） |
 | `V` | 切换刷新方式：追加输出 / 清屏重画（仅当前会话） |
+| `S` | 设置菜单（二级）：语言 / 主题 / 刷新 / 提示符 / 颜色 / 保存 |
 | `R` | 重新加载配置文件（语言/主题/提示符即时生效） |
 | `r` | 丢弃缓冲、重新载入 |
 | `q` | 退出（有未保存改动会问 `s` 保存 / `d` 丢弃 / `c` 取消） |
@@ -137,6 +138,12 @@ set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
 优先级：**默认值 < 配置文件 < 环境变量**，环境变量有
 `PATHED_CONFIG`（换配置文件路径）、`PATHED_LANG`、`PATHED_THEME`、`PATHED_PROMPT`、`PATHED_REFRESH`。
 `V` 只在当前会话里切换刷新方式，要持久化就写 `set -g pathed_refresh clear`。
+
+`S` 打开的是二级菜单：一级列出可调项，二级列出可选值，改完在菜单里选「保存当前设置」
+才会写进配置文件的受管块（`# >>> pathed: settings >>>`），文件其余内容保持不动。
+语言、主题、刷新方式、提示符、颜色都能在这里改，不用翻文档或手写 fish。
+
+列表和 `--config` 里的家目录会缩略成 `~`（`/home/you/bin` → `~/bin`），内部存的仍是绝对路径。
 另外输出不是终端、设了 `NO_COLOR`、或 `TERM=dumb` 时自动关色（只影响显示，不影响配置）。
 如果终端里也没颜色，先查一下这两个变量，必要时在配置里加 `set -e NO_COLOR`。
 
@@ -144,9 +151,9 @@ set -g pathed_color_index '--bold magenta'                 # 单角色覆盖
 
 ```console
 $ pathed --config
-config file: /home/you/.config/pathed/config.fish
+config file: ~/.config/pathed/config.fish
 language: en
-lang dir: /home/you/.config/pathed/lang
+lang dir: ~/.config/pathed/lang
 locale map: zh*=zh ja*=ja eo*=eo
 theme: light
 prompt template: {dirty}path [{managed}/{total}]>
@@ -234,7 +241,7 @@ pathed/
 │   └── _pathed_msgs_{zh,en,ja,eo}.fish   # 内置语言包（按需加载）
 ├── completions/pathed.fish      # --help / --list / --dump-lang 补全
 ├── conf.d/pathed.fish           # install/update/uninstall 事件钩子
-├── tests/pathed.test.fish       # 66 条回归测试
+├── tests/pathed.test.fish       # 73 条回归测试
 ├── examples/config.fish         # 配置示例（不会被安装到 fish 配置里）
 ├── LICENSE
 └── README.md
@@ -254,7 +261,7 @@ pathed 测试
   ok   可编辑层排在 PATH 最前
   ok   删除后 fish_user_paths 为空
   ...
-66 通过，0 失败
+73 通过，0 失败
 ```
 
 覆盖：来源划分、删除+持久化、插入+原地修改、重复添加的移动/跳过、继承层拒绝与 `D`、
@@ -263,7 +270,8 @@ pathed 测试
 重复索引只删一次、保存前去重与遮蔽整理、编辑撞继承层、`~` 展开、EOF 丢弃提示、
 坏配置回退、`R` 重载配置、`--version`、locale 自动检测与优先级、自定义语言包与覆盖、
 `pathed_lang_map` 映射、`--dump-lang`、内置 ja/eo 语言包、渲染汇总行、`L` 切语言与
-写回配置文件、`V` 刷新模式。
+写回配置文件、`V` 刷新模式、`?` 帮助不被清屏冲掉、`S` 二级菜单改主题/刷新/颜色、
+`S` 保存设置、家目录缩略为 `~`。
 
 ## 本地开发
 

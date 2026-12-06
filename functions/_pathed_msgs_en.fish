@@ -118,5 +118,29 @@ function _pathed_msgs_en
         'refresh.applied=refresh mode: %s' \
         'refresh.append=append output' \
         'refresh.clear=clear screen' \
+        'menu.title=Settings' \
+        'menu.pick=pick a number (q goes back): ' \
+        'menu.lang=Language: %s' \
+        'menu.theme=Theme: %s' \
+        'menu.refresh=Refresh: %s' \
+        'menu.prompt=Prompt: %s' \
+        'menu.color=Colors' \
+        'menu.config=Config file: %s' \
+        'menu.save=Save current settings' \
+        'menu.saved=saved to %s' \
+        'menu.save_failed=pathed: failed to save: %s' \
+        'menu.config_line=config file: %s' \
+        'menu.unknown=pathed: invalid choice: %s' \
+        'theme.title=Choose a theme:' \
+        'theme.applied=theme set to %s' \
+        'refresh.title=Choose a refresh mode:' \
+        'prompt.title=Choose a prompt template:' \
+        'prompt.custom=custom template: ' \
+        'prompt.applied=prompt updated' \
+        'color.title=Pick a role:' \
+        'color.value_title=Pick a color for %s:' \
+        'color.default=default (follow theme)' \
+        'color.applied=set %s' \
+        'help.S=  S             settings menu (language/theme/refresh/prompt/colors)' \
         'conf.nocolor=(disabled: stdout is not a terminal, or NO_COLOR / TERM=dumb)'
 end

@@ -72,7 +72,7 @@ function _pathed_render
             set num " $num"
             set pad (math $pad - 1)
         end
-        printf '  %s%s%s%s  %s  %s\n' $c_idx $marker $num $c_off $p (string join ' ' $notes)
+        printf '  %s%s%s%s  %s  %s\n' $c_idx $marker $num $c_off (_pathed_short $p) (string join ' ' $notes)
     end
 
     printf '%s%s%s\n' $c_dim (_pathed_t 'render.summary' $m $t $dups $missing) $c_off

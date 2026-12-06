@@ -147,8 +147,8 @@ function _pathed_available_langs
     printf '%s\n' $out
 end
 
-# 把语言写进配置文件的受管块里（保留文件其余内容）
-function _pathed_persist_lang --argument-names code
+# 把一个设置写进配置文件的受管块（保留文件其余内容，迁移旧的 language 块）
+function _pathed_persist_setting --argument-names key value
     set -l file (_pathed_config_file)
     set -l dir (string replace -r -- '/[^/]*$' '' $file)
     if test -n "$dir"; and not test -d $dir
@@ -156,39 +156,72 @@ function _pathed_persist_lang --argument-names code
         or return 1
     end
 
-    set -l begin '# >>> pathed: language >>>'
-    set -l end '# <<< pathed: language <<<'
+    set -l begin '# >>> pathed: settings >>>'
+    set -l end '# <<< pathed: settings <<<'
+    set -l old_begin '# >>> pathed: language >>>'
+    set -l old_end '# <<< pathed: language <<<'
+
     set -l lines
-    if test -f $file
-        set lines (string split \n -- (string collect < $file))
-    end
+    test -f $file; and set lines (string split \n -- (string collect < $file))
 
     set -l out
+    set -l block
     set -l skip 0
     for line in $lines
-        if test "$line" = "$begin"
+        if test "$line" = "$begin"; or test "$line" = "$old_begin"
             set skip 1
             continue
         end
-        if test "$line" = "$end"
+        if test "$line" = "$end"; or test "$line" = "$old_end"
             set skip 0
             continue
         end
-        test $skip = 1; and continue
+        if test $skip = 1
+            set -l m (string match -r -- '^set -g (\S+) ' $line)
+            if set -q m[2]; and test "$m[2]" = "$key"
+                continue
+            end
+            set -a block $line
+            continue
+        end
         set -a out $line
     end
+
     while set -q out[1]; and test -z "$out[-1]"
         set -e out[-1]
     end
-
     if set -q out[1]
         set -a out ''
     end
     set -a out $begin
-    set -a out "set -g pathed_lang $code"
+    for line in $block
+        set -a out $line
+    end
+    set -a out "set -g $key "(string escape -- $value)
     set -a out $end
 
     printf '%s\n' $out >$file
-    or return 1
-    return 0
+end
+
+function _pathed_persist_lang --argument-names code
+    _pathed_persist_setting pathed_lang $code
+end
+
+# 保存当前所有设置（语言/主题/刷新/提示符 + 颜色覆盖）
+function _pathed_persist_settings
+    set -l failed 0
+    for pair in "pathed_lang=$pathed_lang" "pathed_theme=$pathed_theme" \
+        "pathed_refresh=$pathed_refresh" "pathed_prompt=$pathed_prompt"
+        set -l p (string split -m1 '=' -- $pair)
+        _pathed_persist_setting $p[1] $p[2]
+        or set failed 1
+    end
+    for role in index dim warn dup ok prompt err
+        set -l var pathed_color_$role
+        if set -q $var
+            _pathed_persist_setting $var $$var
+            or set failed 1
+        end
+    end
+    return $failed
 end

@@ -118,5 +118,29 @@ function _pathed_msgs_eo
         'refresh.applied=refreŝiga reĝimo: %s' \
         'refresh.append=aldoni eligon' \
         'refresh.clear=viŝi ekranon' \
+        'menu.title=Agordoj' \
+        'menu.pick=elektu numeron (q reen): ' \
+        'menu.lang=Lingvo: %s' \
+        'menu.theme=Etoso: %s' \
+        'menu.refresh=Refreŝigo: %s' \
+        'menu.prompt=Prompto: %s' \
+        'menu.color=Koloroj' \
+        'menu.config=Agorda dosiero: %s' \
+        'menu.save=Konservi nunan agordon' \
+        'menu.saved=konservita al %s' \
+        'menu.save_failed=pathed: malsukcesis konservi: %s' \
+        'menu.config_line=agorda dosiero: %s' \
+        'menu.unknown=pathed: malvalida elekto: %s' \
+        'theme.title=Elektu etoson:' \
+        'theme.applied=etoso ŝanĝita al %s' \
+        'refresh.title=Elektu refreŝigan reĝimon:' \
+        'prompt.title=Elektu promptan ŝablonon:' \
+        'prompt.custom=propra ŝablono: ' \
+        'prompt.applied=prompto ĝisdatigita' \
+        'color.title=Elektu rolon:' \
+        'color.value_title=Elektu koloron por %s:' \
+        'color.default=defaŭlta (laŭ etoso)' \
+        'color.applied=%s agordita' \
+        'help.S=  S            agorda menuo (lingvo/etoso/refreŝigo/prompto/koloroj)' \
         'conf.nocolor=(malŝaltita: eligo ne estas terminalo, aŭ NO_COLOR / TERM=dumb)'
 end

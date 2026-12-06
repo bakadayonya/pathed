@@ -118,5 +118,29 @@ function _pathed_msgs_ja
         'refresh.applied=更新方式：%s' \
         'refresh.append=追記' \
         'refresh.clear=画面クリア' \
+        'menu.title=設定' \
+        'menu.pick=番号を入力（q で戻る）: ' \
+        'menu.lang=言語：%s' \
+        'menu.theme=テーマ：%s' \
+        'menu.refresh=更新方式：%s' \
+        'menu.prompt=プロンプト：%s' \
+        'menu.color=色' \
+        'menu.config=設定ファイル：%s' \
+        'menu.save=現在の設定をファイルに保存' \
+        'menu.saved=保存しました：%s' \
+        'menu.save_failed=pathed: 設定の保存に失敗：%s' \
+        'menu.config_line=設定ファイル：%s' \
+        'menu.unknown=pathed: 無効な選択：%s' \
+        'theme.title=テーマを選択：' \
+        'theme.applied=テーマを切り替えました：%s' \
+        'refresh.title=更新方式を選択：' \
+        'prompt.title=プロンプトテンプレートを選択：' \
+        'prompt.custom=カスタムテンプレートを入力：' \
+        'prompt.applied=プロンプトを更新しました' \
+        'color.title=調整する役割を選択：' \
+        'color.value_title=%s の色を選択：' \
+        'color.default=既定（テーマに従う）' \
+        'color.applied=%s を設定しました' \
+        'help.S=  S            設定メニュー（言語/テーマ/更新/プロンプト/色）' \
         'conf.nocolor=（無効：出力が端末でない、または NO_COLOR / TERM=dumb）'
 end

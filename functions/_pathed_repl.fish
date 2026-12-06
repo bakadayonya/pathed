@@ -36,7 +36,11 @@ function _pathed_repl
         test -z "$line"; and continue
         _pathed_dispatch $line
         or break
-        _pathed_render
+        if set -q __pathed_skip_render
+            set -e -g __pathed_skip_render
+        else
+            _pathed_render
+        end
     end
 end
 
@@ -51,34 +55,41 @@ function _pathed_dispatch --argument-names line
             or return 1
         case h help
             _pathed_help
+            set -g __pathed_skip_render 1
         case l ls list
             true
         case d del delete
-            _pathed_cmd_delete $rest
+            _pathed_run _pathed_cmd_delete $rest
         case D
-            _pathed_cmd_force_delete $rest
+            _pathed_run _pathed_cmd_force_delete $rest
         case e edit
-            _pathed_cmd_edit $rest
+            _pathed_run _pathed_cmd_edit $rest
         case a add
-            _pathed_cmd_add $rest
+            _pathed_run _pathed_cmd_add $rest
         case i insert
-            _pathed_cmd_insert $rest
+            _pathed_run _pathed_cmd_insert $rest
         case m dedup
-            _pathed_cmd_dedup
+            _pathed_run _pathed_cmd_dedup
         case s save
-            _pathed_cmd_save
+            _pathed_run _pathed_cmd_save
+            set -g __pathed_skip_render 1
         case L lang
-            _pathed_cmd_lang
+            _pathed_run _pathed_cmd_lang
         case V refresh
-            _pathed_cmd_refresh
+            _pathed_run _pathed_cmd_refresh
+            set -g __pathed_skip_render 1
+        case S settings
+            _pathed_run _pathed_cmd_settings
+            set -g __pathed_skip_render 1
         case u undo
-            _pathed_cmd_undo
+            _pathed_run _pathed_cmd_undo
         case r reload
-            _pathed_cmd_reload
+            _pathed_run _pathed_cmd_reload
         case R
-            _pathed_cmd_reload_config
+            _pathed_run _pathed_cmd_reload_config
         case '*'
             printf '%s\n' (_pathed_t 'err.unknown' $cmd) >&2
+            set -g __pathed_skip_render 1
     end
     return 0
 end

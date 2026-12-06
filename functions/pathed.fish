@@ -1,4 +1,4 @@
-set -g __pathed_version '0.6.0'
+set -g __pathed_version '0.7.0'
 set -g __pathed_functions_dir (status dirname)
 
 # 模块按需加载：fisher 会把 functions/*.fish 平铺装进配置目录，
@@ -53,23 +53,23 @@ function _pathed_usage
     for key in usage.model_head usage.model_managed usage.model_inherited usage.model_foot
         printf '%s\n' (_pathed_t $key)
     end
-    printf '\n%s\n' (_pathed_t 'usage.config_hint' (_pathed_config_file))
+    printf '\n%s\n' (_pathed_t 'usage.config_hint' (_pathed_short (_pathed_config_file)))
 end
 
 function _pathed_help
-    for key in help.d help.D help.e help.a help.i help.m help.s help.u help.r help.R help.L help.V help.q
+    for key in help.d help.D help.e help.a help.i help.m help.s help.u help.r help.R help.L help.V help.S help.q
         printf '%s\n' (_pathed_t $key)
     end
 end
 
 function _pathed_print_config
     if test -f "$__pathed_config_file"
-        printf '%s\n' (_pathed_t 'conf.title' $__pathed_config_file)
+        printf '%s\n' (_pathed_t 'conf.title' (_pathed_short $__pathed_config_file))
     else
-        printf '%s\n' (_pathed_t 'conf.none' $__pathed_config_file)
+        printf '%s\n' (_pathed_t 'conf.none' (_pathed_short $__pathed_config_file))
     end
     printf '%s\n' (_pathed_t 'conf.lang' $__pathed_lang)
-    printf '%s\n' (_pathed_t 'conf.lang_dir' (_pathed_lang_dir))
+    printf '%s\n' (_pathed_t 'conf.lang_dir' (_pathed_short (_pathed_lang_dir)))
     printf '%s\n' (_pathed_t 'conf.lang_map' (string join ' ' $pathed_lang_map))
     if test "$pathed_lang" = auto
         if test -n "$__pathed_lang_var"

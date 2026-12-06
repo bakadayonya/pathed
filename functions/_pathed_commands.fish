@@ -27,7 +27,7 @@ function _pathed_insert_path --argument-names at p
             printf '%s\n' (_pathed_t 'op.at' $found)
             return 0
         end
-        printf '%s\n' (_pathed_t 'op.exists' $found $all[$found])
+        printf '%s\n' (_pathed_t 'op.exists' $found (_pathed_short $all[$found]))
         _pathed_prompt (_pathed_t 'op.move_prompt') s
         set -l ans (string lower -- $__pathed_ans)
         switch $ans
@@ -59,7 +59,7 @@ function _pathed_insert_path --argument-names at p
     set after $__pathed_managed[(math $at)..-1]
     set -g __pathed_managed $before $p $after
     _pathed_mark_dirty
-    printf '%s\n' (_pathed_paint ok (_pathed_t 'op.added' $at $p))
+    printf '%s\n' (_pathed_paint ok (_pathed_t 'op.added' $at (_pathed_short $p)))
 end
 
 function _pathed_cmd_delete --argument-names spec
@@ -79,7 +79,7 @@ function _pathed_cmd_delete --argument-names spec
 
     _pathed_push_undo
     for i in (_pathed_sort_desc $idxs)
-        printf '%s\n' (_pathed_paint err (_pathed_t 'op.deleted' $i $__pathed_managed[$i]))
+        printf '%s\n' (_pathed_paint err (_pathed_t 'op.deleted' $i (_pathed_short $__pathed_managed[$i])))
         set -e __pathed_managed[$i]
     end
     _pathed_mark_dirty
@@ -102,7 +102,7 @@ function _pathed_cmd_force_delete --argument-names spec
     _pathed_push_undo
     for i in (_pathed_sort_desc $inherited)
         set -l j (math $i - $m)
-        printf '%s\n' (_pathed_paint err (_pathed_t 'op.deleted_session' $i $__pathed_tail[$j]))
+        printf '%s\n' (_pathed_paint err (_pathed_t 'op.deleted_session' $i (_pathed_short $__pathed_tail[$j])))
         set -e __pathed_tail[$j]
     end
     _pathed_mark_dirty
@@ -177,7 +177,7 @@ function _pathed_cmd_edit --argument-names spec
         end
     end
     if test $dup -gt 0
-        printf '%s\n' (_pathed_t 'op.exists' $dup $all[$dup])
+        printf '%s\n' (_pathed_t 'op.exists' $dup (_pathed_short $all[$dup]))
         _pathed_prompt (_pathed_t 'op.edit_dup_prompt') s
         if not string match -qr -- '^[xX]' $__pathed_ans
             printf '%s\n' (_pathed_t 'op.skipped')
@@ -188,7 +188,7 @@ function _pathed_cmd_edit --argument-names spec
     _pathed_push_undo
     set -g __pathed_managed[$i] $new
     _pathed_mark_dirty
-    printf '%s\n' (_pathed_paint ok (_pathed_t 'op.edited' $i $old $new))
+    printf '%s\n' (_pathed_paint ok (_pathed_t 'op.edited' $i (_pathed_short $old) (_pathed_short $new)))
 end
 
 function _pathed_cmd_dedup
@@ -267,11 +267,11 @@ function _pathed_cmd_dedup
         _pathed_push_undo
         for i in (_pathed_sort_desc $drop)
             if test $i -le (count $__pathed_managed)
-                printf '%s\n' (_pathed_paint err (_pathed_t 'op.deleted' $i $__pathed_managed[$i]))
+                printf '%s\n' (_pathed_paint err (_pathed_t 'op.deleted' $i (_pathed_short $__pathed_managed[$i])))
                 set -e __pathed_managed[$i]
             else
                 set -l j (math $i - (count $__pathed_managed))
-                printf '%s\n' (_pathed_paint err (_pathed_t 'op.deleted_session' $i $__pathed_tail[$j]))
+                printf '%s\n' (_pathed_paint err (_pathed_t 'op.deleted_session' $i (_pathed_short $__pathed_tail[$j])))
                 set -e __pathed_tail[$j]
             end
             set changed 1
@@ -420,9 +420,9 @@ function _pathed_cmd_lang
     _pathed_prompt (_pathed_t 'lang.persist_prompt') n
     if string match -qir -- '^y' $__pathed_ans
         if _pathed_persist_lang $code
-            printf '%s\n' (_pathed_t 'lang.persisted' (_pathed_config_file))
+            printf '%s\n' (_pathed_t 'lang.persisted' (_pathed_short (_pathed_config_file)))
         else
-            printf '%s\n' (_pathed_t 'lang.persist_failed' (_pathed_config_file)) >&2
+            printf '%s\n' (_pathed_t 'lang.persist_failed' (_pathed_short (_pathed_config_file))) >&2
         end
     end
 end
@@ -437,4 +437,162 @@ function _pathed_cmd_refresh
         set -g pathed_refresh clear
     end
     printf '%s\n' (_pathed_t 'refresh.applied' (_pathed_t "refresh.$__pathed_refresh"))
+end
+
+# 跑一条命令；失败时标记 sticky，避免清屏把错误信息冲掉
+function _pathed_run --argument-names fn
+    $fn $argv[2..-1]
+    or set -g __pathed_skip_render 1
+end
+
+# 通用编号菜单：结果放 __pathed_menu_choice（0 = 取消/q）
+function _pathed_menu --argument-names title
+    set -g __pathed_menu_choice 0
+    printf '%s\n' $title
+    set -l i 0
+    for item in $argv[2..-1]
+        set i (math $i + 1)
+        printf '  %d) %s\n' $i $item
+    end
+    _pathed_prompt (_pathed_t 'menu.pick') ''
+    set -l ans (string trim -- $__pathed_ans)
+    if test -z "$ans"; or test "$ans" = q
+        return 0
+    end
+    if not string match -qr -- '^\d+$' $ans
+        printf '%s\n' (_pathed_t 'menu.unknown' $ans) >&2
+        return 1
+    end
+    if test $ans -lt 1; or test $ans -gt $i
+        printf '%s\n' (_pathed_t 'menu.unknown' $ans) >&2
+        return 1
+    end
+    set -g __pathed_menu_choice $ans
+    return 0
+end
+
+# S：设置菜单（二级）
+function _pathed_cmd_settings
+    while true
+        _pathed_menu (_pathed_t 'menu.title') \
+            (_pathed_t 'menu.lang' $__pathed_lang) \
+            (_pathed_t 'menu.theme' $__pathed_theme) \
+            (_pathed_t 'menu.refresh' (_pathed_t "refresh.$__pathed_refresh")) \
+            (_pathed_t 'menu.prompt' "$pathed_prompt") \
+            (_pathed_t 'menu.color') \
+            (_pathed_t 'menu.config' (_pathed_short (_pathed_config_file))) \
+            (_pathed_t 'menu.save')
+        or return 1
+        switch $__pathed_menu_choice
+            case 0
+                return 0
+            case 1
+                _pathed_cmd_lang
+            case 2
+                _pathed_cmd_theme_menu
+            case 3
+                _pathed_cmd_refresh_menu
+            case 4
+                _pathed_cmd_prompt_menu
+            case 5
+                _pathed_cmd_color_menu
+            case 6
+                printf '%s\n' (_pathed_t 'menu.config_line' (_pathed_short (_pathed_config_file)))
+            case 7
+                if _pathed_persist_settings
+                    printf '%s\n' (_pathed_t 'menu.saved' (_pathed_short (_pathed_config_file)))
+                else
+                    printf '%s\n' (_pathed_t 'menu.save_failed' (_pathed_short (_pathed_config_file))) >&2
+                end
+        end
+    end
+end
+
+function _pathed_cmd_theme_menu
+    set -l opts auto dark light none mono
+    set -l labels
+    for o in $opts
+        set -l mark ' '
+        test "$o" = "$__pathed_theme"; and set mark '*'
+        set -a labels "$mark$o"
+    end
+    _pathed_menu (_pathed_t 'theme.title') $labels
+    or return 1
+    test $__pathed_menu_choice = 0; and return 0
+    set -l v $opts[$__pathed_menu_choice]
+    set -g pathed_theme $v
+    set -g __pathed_theme $v
+    printf '%s\n' (_pathed_t 'theme.applied' $v)
+end
+
+function _pathed_cmd_refresh_menu
+    set -l opts append clear
+    set -l labels
+    for o in $opts
+        set -l mark ' '
+        test "$o" = "$__pathed_refresh"; and set mark '*'
+        set -a labels "$mark"(_pathed_t "refresh.$o")
+    end
+    _pathed_menu (_pathed_t 'refresh.title') $labels
+    or return 1
+    test $__pathed_menu_choice = 0; and return 0
+    set -l v $opts[$__pathed_menu_choice]
+    set -g pathed_refresh $v
+    set -g __pathed_refresh $v
+    printf '%s\n' (_pathed_t 'refresh.applied' (_pathed_t "refresh.$v"))
+end
+
+function _pathed_cmd_prompt_menu
+    set -l presets '{dirty}pathed> ' '{dirty}[{managed}/{total}]> ' '{dirty}{cwd}> '
+    set -l labels
+    for p in $presets
+        set -a labels $p
+    end
+    set -a labels (_pathed_t 'prompt.custom')
+    _pathed_menu (_pathed_t 'prompt.title') $labels
+    or return 1
+    test $__pathed_menu_choice = 0; and return 0
+    set -l idx $__pathed_menu_choice
+    if test $idx -eq (math (count $presets) + 1)
+        _pathed_prompt (_pathed_t 'prompt.custom') ''
+        set -l v (string trim -- $__pathed_ans)
+        test -z "$v"; and return 0
+        set -g pathed_prompt $v
+    else
+        set -g pathed_prompt $presets[$idx]
+    end
+    printf '%s\n' (_pathed_t 'prompt.applied')
+end
+
+function _pathed_cmd_color_menu
+    set -l roles index dim warn dup ok prompt err
+    set -l labels
+    for r in $roles
+        set -a labels (string trim -- (_pathed_t 'conf.color_row' $r (_pathed_color $r)))
+    end
+    _pathed_menu (_pathed_t 'color.title') $labels
+    or return 1
+    test $__pathed_menu_choice = 0; and return 0
+    set -l role $roles[$__pathed_menu_choice]
+
+    set -l vals '' red green yellow blue magenta cyan brblack '--bold white' '--bold cyan'
+    set -l labels2
+    for v in $vals
+        if test -z "$v"
+            set -a labels2 (_pathed_t 'color.default')
+        else
+            set -a labels2 $v
+        end
+    end
+    _pathed_menu (_pathed_t 'color.value_title' $role) $labels2
+    or return 1
+    test $__pathed_menu_choice = 0; and return 0
+    set -l v $vals[$__pathed_menu_choice]
+    set -l var pathed_color_$role
+    if test -z "$v"
+        set -g $var
+    else
+        set -g $var $v
+    end
+    printf '%s\n' (_pathed_t 'color.applied' $role)
 end

@@ -129,3 +129,10 @@ function _pathed_sort_desc
     end
     printf '%s\n' $sorted
 end
+
+# 显示用：把家目录前缀缩成 ~（不改内部存储的绝对路径）
+function _pathed_short --argument-names p
+    test -n "$p"; or return 0
+    set -l home (string escape --style=regex -- $HOME)
+    string replace -r -- '^'$home'(?=/|$)' '~' $p
+end
